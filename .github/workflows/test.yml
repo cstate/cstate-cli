@@ -1,0 +1,32 @@
+name: Test
+
+on:
+  pull_request:
+  push:
+
+jobs:
+  v7-contract:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: cstate/cstate
+          ref: v7
+          path: cstate-contract
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - uses: peaceiris/actions-hugo@v3
+        with:
+          hugo-version: 0.158.0
+          extended: true
+      - run: npm ci --ignore-scripts
+      - run: npm test
+        env:
+          CSTATE_REQUIRE_HUGO: "1"
+          CSTATE_V7_FIXTURE: ${{ github.workspace }}/cstate-contract/test/fixtures/v7-index.json

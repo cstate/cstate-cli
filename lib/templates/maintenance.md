@@ -1,8 +1,3 @@
----
-title: "{{title}}"
-date: {{date}}
-resolved: true
-informational: true
----
+{{frontmatter}}
 
-*Scheduled* - We will be performing scheduled maintenance on our systems from {{maintenanceStart}} to {{maintenanceEnd}}. During this time, you may experience intermittent service disruptions. We apologize for any inconvenience. {{< track "{{date}}" >}}
+*Scheduled* - Maintenance is scheduled from {{maintenanceStart}} to {{maintenanceEnd}}. Service may be interrupted during this window.

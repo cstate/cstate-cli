@@ -2,6 +2,10 @@
 
 A CLI tool to help you create and manage content for your [cState](https://cstate.dev/) status page.
 
+## Requirements
+
+This checkout targets cState v7 and needs Node.js 20 or later. Install Hugo separately and keep it on `PATH`; Hugo 0.158.0 or later is required by the v7 theme. The CLI does not publish content automatically.
+
 ## Installation
 
 You can install `cstate-cli` globally using npm:
@@ -32,9 +36,15 @@ Creates a new incident, informational post, or v7 operational record.
 cstate create
 ```
 
-This will guide you through an interactive prompt. Incidents still write to `content/issues`. v7 records write to their matching sections, such as `content/experiments`, `content/release-notes`, `content/evals`, or `content/agent-runs`.
+This will guide you through an interactive prompt. Existing documents are protected: if the UTC date and title slug match an existing filename, creation fails with exit code 1 and keeps that file intact. Choose a different title or edit the existing file. `draft` uses the same protection, including concurrent writes.
+
+Incidents still write to `content/issues`. v7 records write to their matching sections, such as `content/experiments`, `content/release-notes`, `content/evals`, or `content/agent-runs`.
 
 Experiment records use `recordType: experiment` and `recordKind: experiment`. The CLI also asks whether an experiment should use `severity: notice` for component-level notice placement, whether it should set `pin: true` for the homepage announcement band, and an optional `summary`. It never writes a frontmatter key named `kind`.
+
+Incident creation asks when the issue started. For an already resolved incident, enter its historical start and resolution times; the CLI preserves both `date` and `resolvedWhen`, rejects a resolution before the start or in the future, and retains the incident severity. Informational posts and operational records use the current publication time.
+
+Local inputs use `YYYY-MM-DD HH:mm:ss` in the operator's system timezone. You can instead enter an ISO timestamp with `Z` or an explicit offset, for example `2026-05-09T10:00:00+03:00`. Output timestamps and filename dates use UTC. Invalid dates and local times skipped by daylight-saving changes are rejected; use an explicit offset for repeated autumn times. Maintenance end times must be at or after their start times and are written with explicit UTC offsets in the draft body.
 
 ### `cstate draft`
 
@@ -78,7 +88,7 @@ This is useful for previewing the cState root repository `exampleSite` locally d
 
 ### `cstate serve`
 
-An alias for `hugo serve`. You can pass any Hugo server options to this command.
+Runs `hugo server`. Hugo flags and their separate values are passed through in order.
 
 **Example:**
 
@@ -88,13 +98,32 @@ cstate serve --contentDir=exampleSite/content
 
 ### `cstate build`
 
-An alias for `hugo build`.
+Runs Hugo's root build command. Build and server failures propagate Hugo's nonzero exit code, including in CI. `dev` also propagates failures and accepts extra Hugo options.
+
+Value-taking flags and an optional leading `--` are supported:
+
+```bash
+cstate build --baseURL https://status.example.com/status/ --destination public
+cstate serve -- --bind 127.0.0.1 --port 1313
+```
+
+The leading separator belongs to the CLI and is consumed. A later `--` is forwarded to Hugo. Titles and summaries preserve literal dollar replacement sequences, including dollar-plus-ampersand, apostrophe, and backtick.
 
 **Example:**
 
 ```bash
 cstate build
 ```
+
+## Verification
+
+```bash
+npm ci --ignore-scripts
+CSTATE_V7_FIXTURE=/path/to/cstate/test/fixtures/v7-index.json CSTATE_REQUIRE_HUGO=1 npm test
+npm audit --audit-level=moderate
+```
+
+The fixture path defaults to a sibling `cstate` theme checkout. The suite covers all eight operational record types, legacy incident/maintenance/postmortem templates, filesystem collisions, timezone and resolution chronology, actual Commander/execa forwarding and exit codes, and a real Hugo build when Hugo is installed. CI requires the Hugo integration gate; `CSTATE_THEME_DIR` can select a different local v7 theme checkout.
 
 ## Contributing
 
