@@ -115,6 +115,37 @@ The leading separator belongs to the CLI and is consumed. A later `--` is forwar
 cstate build
 ```
 
+## Servers, CI and scheduled jobs
+
+The CLI runs on a server as well as on a local computer. Install Node.js and Hugo, check out the site's repository, and run builds from that site directory. The CLI is a one-shot authoring/build tool; use MonitorBot for persistent checks, authenticated APIs and webhook handling.
+
+Use a supported Node LTS release (Node 24 recommended; Node 22 also supported). The engine compatibility floor of Node 20 does not imply that an end-of-life runtime is recommended for deployment. [Node release status](https://nodejs.org/en/about/previous-releases).
+
+For authoring without a terminal, pass JSON by file or stdin:
+
+```sh
+cstate create --input /path/to/incident.json --site /srv/status-site --json
+cstate create --input - --site /srv/status-site --json < /path/to/experiment.json
+```
+
+An incident input can be:
+
+```json
+{
+  "recordType": "incident",
+  "title": "API latency",
+  "date": "2026-10-25T12:00:00Z",
+  "severity": "disrupted",
+  "affected": ["API"],
+  "automated": true,
+  "body": "Investigating elevated response times."
+}
+```
+
+The default recordType is incident. All eight v7 record types are also supported: experiment, release-note, changelog, roadmap, eval-report, agent-run, decision and research-note. Non-incident records accept state (active/completed/archived) and severity (none/notice). Incidents accept resolved and resolvedWhen; informational posts use informational: true. Optional pin, summary and automated values are preserved. Affected names must match the site's config.yml. Use explicit UTC/offset timestamps for predictable server operation.
+
+Success with --json emits one JSON object containing path and recordType. Invalid input and filename collisions exit nonzero; existing documents are never replaced. The command creates a local file only. Git commit/push and `cstate build` remain explicit steps, so a scheduled job can decide when to publish. Run scheduled jobs as the site owner with an explicit working directory and PATH. The interactive create/draft commands are still available over a normal SSH terminal.
+
 ## Verification
 
 ```bash

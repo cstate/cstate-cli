@@ -2,7 +2,7 @@
 	"name": "cstate-cli",
 	"version": "1.0.0",
 	"description": "CLI tool for managing cState status pages.",
-	"main": "lib/index.js",
+	"main": "bin/cstate.js",
 	"type": "module",
 	"private": false,
 	"repository": {

@@ -2,6 +2,7 @@
 
 import { program } from 'commander';
 import createCmd from '../lib/commands/create.js';
+import createInputCmd from '../lib/commands/create-input.js';
 import draftCmd from '../lib/commands/draft.js';
 import devCmd from '../lib/commands/dev.js';
 import * as hugo from '../lib/hugo.js';
@@ -14,7 +15,15 @@ program
 
 program.command('create')
 	.description('Create a new incident or informational post')
-	.action(createCmd);
+	.option('--input <file>', 'Create without prompts from a JSON file, or - for stdin')
+	.option('--site <directory>', 'Target site directory (defaults to the current directory)')
+	.option('--json', 'Print the created record path and type as JSON')
+	.action(async (options) => {
+		if (options.input) return createInputCmd(options);
+		if (options.json) throw new Error('--json requires --input.');
+		if (!process.stdin.isTTY) throw new Error('Interactive authoring requires a terminal. Use cstate create --input <file|-> for automation.');
+		return createCmd({ cwd: options.site });
+	});
 
 program.command('draft')
 	.description('Create a new post from a pre-defined template')
