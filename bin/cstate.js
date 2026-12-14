@@ -1,11 +1,15 @@
 #!/usr/bin/env node
 
 import { program } from 'commander';
+import {audienceBuild} from '../lib/commands/audiences.js';
 import createCmd from '../lib/commands/create.js';
 import createInputCmd from '../lib/commands/create-input.js';
 import draftCmd from '../lib/commands/draft.js';
 import devCmd from '../lib/commands/dev.js';
 import * as hugo from '../lib/hugo.js';
+import { askCmd, asksCmd, answerCmd, pageCmd, statusCmd } from '../lib/commands/agent.js';
+import { hookCmd } from '../lib/commands/hook.js';
+import { skillsListCmd, skillsShowCmd, skillsPullCmd, skillsPushCmd, skillsRmCmd } from '../lib/commands/skills.js';
 
 program
 	.name('cstate')
@@ -25,9 +29,123 @@ program.command('create')
 		return createCmd({ cwd: options.site });
 	});
 
+program.command('validate')
+ .description('Validate and preview a JSON draft without writing files')
+ .requiredOption('--input <file>', 'JSON draft file or - for stdin')
+ .option('--site <directory>', 'Target site configuration')
+ .action(options=>createInputCmd({...options,validate:true,json:true}));
+
 program.command('draft')
 	.description('Create a new post from a pre-defined template')
 	.action(draftCmd);
+
+program.command('audiences')
+ .description('Build separate audience-filtered static sites')
+ .requiredOption('--config <file>', 'Audience YAML configuration')
+ .requiredOption('--output <directory>', 'Empty output directory outside the source site')
+ .option('--site <directory>', 'Source site directory')
+ .option('--theme-root <directory>', 'Use a local cState theme checkout')
+ .action(audienceBuild);
+
+// Agent paging: an agent asks a human through MonitorBot and waits for the answer.
+// Connection: --url/--token, or the environment variables CSTATE_URL and CSTATE_TOKEN.
+const remote = command => command
+	.option('--url <url>', 'MonitorBot address (default: CSTATE_URL)')
+	.option('--token <token>', 'MonitorBot token (default: CSTATE_TOKEN)');
+
+remote(program.command('ask'))
+	.description('Ask a human for approval; with --wait exit 0 approved, 2 denied, 3 expired or no answer')
+	.argument('[title]', 'What you want to do, up to 200 characters')
+	.option('--detail <text>', 'The exact command or reason, up to 4000 characters')
+	.option('--agent <name>', 'Who asks', process.env.CSTATE_AGENT || 'cstate-cli')
+	.option('--kind <kind>', 'approval or question', 'approval')
+	.option('--wait [seconds]', 'Wait for the answer (default 600 seconds)')
+	.option('--expires <seconds>', 'When the ask expires (default: the --wait time, else 3600)')
+	.option('--json', 'Print JSON')
+	.action((title, options) => {
+		// `cstate ask --wait "Push to main"`: the title was read as the wait time.
+		if (title === undefined && typeof options.wait === 'string' && !/^\d+$/.test(options.wait)) { title = options.wait; options.wait = true; }
+		if (!title) throw new Error('Give the ask a title, for example: cstate ask "Push to main" --wait');
+		return askCmd(title, options);
+	});
+
+remote(program.command('asks'))
+	.description('List pending asks')
+	.option('--all', 'Include answered and expired asks')
+	.option('--json', 'Print JSON')
+	.action(asksCmd);
+
+remote(program.command('answer'))
+	.description('Answer an ask (needs a responder token)')
+	.argument('<id>', 'Ask id')
+	.argument('<decision>', 'approve or deny')
+	.option('--note <text>', 'Note for the agent, up to 1000 characters')
+	.option('--json', 'Print JSON')
+	.action(answerCmd);
+
+remote(program.command('page'))
+	.description('Page the person on call')
+	.argument('<title>', 'What is wrong, up to 200 characters')
+	.option('--detail <text>', 'What you saw and what you need')
+	.option('--agent <name>', 'Who pages', process.env.CSTATE_AGENT || 'cstate-cli')
+	.option('--json', 'Print JSON')
+	.action(pageCmd);
+
+remote(program.command('status'))
+	.description('Show the MonitorBot status summary')
+	.option('--json', 'Print JSON')
+	.action(statusCmd);
+
+remote(program.command('mcp'))
+	.description('Run a stdio MCP server with six tools: cstate_ask_approval, cstate_page_oncall, cstate_status, cstate_list_asks, cstate_list_skills and cstate_get_skill')
+	.option('--agent <name>', 'Agent name shown to the human (default: the MCP client name)')
+	.action(async options => (await import('../lib/commands/mcp.js')).mcpCmd(options));
+
+remote(program.command('hook'))
+	.description('Agent hook: reads the hook JSON on stdin and asks a human before the tool runs')
+	.argument('<agent>', 'claude-code')
+	.option('--match <regex>', 'Only ask when "<tool name> <command or input>" matches, for example "^Bash .*(git push|rm -rf)"')
+	.option('--wait <seconds>', 'How long to wait before the normal prompt takes over (default 300)')
+	.option('--agent <name>', 'Agent name shown to the human', 'Claude Code')
+	.action(hookCmd);
+
+// Agent skills: runbooks (a folder with SKILL.md) that the MonitorBot server holds for its environment.
+const skills = program.command('skills')
+	.description('List, read, pull and push the agent skills of the MonitorBot server');
+
+remote(skills.command('list', { isDefault: true }))
+	.description('List the skills on the server: slug, name, category, systems, short checksum')
+	.option('--json', 'Print JSON')
+	.action(skillsListCmd);
+
+remote(skills.command('show'))
+	.description('Print the SKILL.md of a skill')
+	.argument('<slug>', 'Skill slug')
+	.option('--json', 'Print the skill with all files as JSON')
+	.action(skillsShowCmd);
+
+remote(skills.command('pull'))
+	.description('Write a skill folder to a local skills directory; exit 1 when a local folder holds other content')
+	.argument('[slug]', 'Skill slug')
+	.option('--all', 'Pull every skill on the server')
+	.option('--to <target>', 'claude (~/.claude/skills), codex (~/.codex/skills), agents (~/.agents/skills) or a directory', 'claude')
+	.option('--project', 'Use the current project (./.claude/skills) and not the home directory')
+	.option('--force', 'Replace a local folder that holds other content')
+	.option('--json', 'Print JSON')
+	.action(skillsPullCmd);
+
+remote(skills.command('push'))
+	.description('Upload a local skill folder to the server (needs an owner token)')
+	.argument('<folder>', 'Folder with SKILL.md at its root')
+	.option('--slug <slug>', 'Skill slug on the server (default: the folder name)')
+	.option('--json', 'Print JSON')
+	.action(skillsPushCmd);
+
+remote(skills.command('rm'))
+	.description('Remove a skill from the server (needs an owner token)')
+	.argument('<slug>', 'Skill slug')
+	.option('--json', 'Print JSON')
+	.action(skillsRmCmd);
 
 // Passthrough commands keep value-taking flags, argument ordering, and a
 // downstream -- separator. A leading -- belongs to this wrapper and is consumed.

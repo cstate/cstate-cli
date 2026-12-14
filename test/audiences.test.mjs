@@ -1,0 +1,16 @@
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import {execFileSync} from 'node:child_process';import yaml from 'js-yaml';
+test('real Hugo audience builds filter all outputs before generation, including private bundle assets and data',()=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'cstate-audience-test-')),site=path.join(root,'site'),theme=path.resolve('../..','cstate');try{
+ fs.cpSync(path.join(theme,'exampleSite'),site,{recursive:true});const cfgpath=path.join(site,'config.yml'),cfg=yaml.load(fs.readFileSync(cfgpath,'utf8'));cfg.params.publicMetrics=true;cfg.params.upstreamComponents=true;
+ cfg.params.systems.push({name:'StaffCanarySystem',category:cfg.params.categories[0].name,audiences:['staff']},{name:'PublicCanarySystem',category:cfg.params.categories[0].name,audiences:['public']});fs.writeFileSync(cfgpath,yaml.dump(cfg));
+ for(const audience of ['public','staff']){const cap=audience==='staff'?'Staff':'Public';const dir=path.join(site,'content/issues',audience);fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(path.join(dir,'index.md'),'---\n'+yaml.dump({title:cap+'CanaryTitle',date:'2026-10-01T00:00:00Z',resolved:true,audiences:[audience],affected:[cap+'CanarySystem']})+'---\n'+cap+'CanaryBody');fs.writeFileSync(path.join(dir,'details.txt'),cap+'CanaryBundleAsset');}
+ fs.mkdirSync(path.join(site,'data'),{recursive:true});fs.writeFileSync(path.join(site,'data/metrics.json'),JSON.stringify({series:['staff','public'].map(a=>({id:a+'-metric',title:a+'-metric-secret',public:true,unit:'ms',audiences:[a],points:[{at:'2026-10-01T00:00:00Z',value:1}]}))}));
+ fs.mkdirSync(path.join(site,'static'),{recursive:true});fs.writeFileSync(path.join(site,'static/staff.txt'),'StaffCanaryStatic');fs.writeFileSync(path.join(site,'static/public.txt'),'PublicCanaryStatic');
+ const spec=path.join(root,'audiences.yml');fs.writeFileSync(spec,yaml.dump({audiences:{staff:{baseURL:'https://staff.example.test/'},public:{baseURL:'https://public.example.test/'}},assets:[{path:'static/staff.txt',audiences:['staff']},{path:'static/public.txt',audiences:['public']}]}));
+ const output=path.join(root,'output');execFileSync(process.execPath,['bin/cstate.js','audiences','--site',site,'--config',spec,'--output',output,'--theme-root',theme],{encoding:'utf8'});
+ const read=dir=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?read(path.join(dir,e.name)):[fs.readFileSync(path.join(dir,e.name)).toString()]).join('\n');
+ for(const a of ['staff','public']){const all=read(path.join(output,a)),other=a==='staff'?'Public':'Staff';assert.equal(new RegExp(other+'Canary|'+(a==='staff'?'public':'staff')+'-metric-secret').test(all),false,a+' leaked another audience');assert.ok(new RegExp((a==='staff'?'Staff':'Public')+'CanaryTitle').test(all),a+' title missing');assert.ok(fs.existsSync(path.join(output,a,'index.json')));assert.ok(fs.existsSync(path.join(output,a,'index.xml')));}
+ assert.match(fs.readFileSync(path.join(site,'content/issues/staff/index.md'),'utf8'),/StaffCanaryBody/);
+ assert.throws(()=>execFileSync(process.execPath,['bin/cstate.js','audiences','--site',site,'--config',spec,'--output',output,'--theme-root',theme],{stdio:'pipe'}));
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
