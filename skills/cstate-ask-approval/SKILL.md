@@ -32,8 +32,9 @@ Ask and wait (default wait: 600 seconds):
 cstate ask "git push origin main (3 commits)" --detail "git push origin main (3 commits, see git log origin/main..HEAD)" --agent "Claude Code" --wait
 ```
 
-- **The cState apps show only the title, the agent and the device. They do not show `--detail`.** Put what decides the answer in the title: the exact command, or the action and its target (up to 200 characters). If it does not fit, show the full text in the chat before you ask.
-- Add the longer context in `--detail` (up to 4000 characters). `cstate asks --json` and the server API show it.
+- **The cState apps show the title and `--detail` in full, above Approve and Deny.** Put the action and its target in the title (up to 200 characters). Put the exact command in `--detail` if it does not fit. An older app build shows only the title.
+- Add the longer context in `--detail` (up to 4000 characters). `cstate asks --json` and the server API show it too.
+- A phone alert offers Approve only for a title of up to 100 characters, on one line, with no `--detail`. Otherwise the person opens the app to approve.
 - The apps alert for a new ask only while they run, so also tell the user in the chat that an ask waits, with its title.
 - Your shell tool can stop a command before 600 seconds pass (often after 120). Set the tool timeout above the wait, or run the command in the background. A stopped command is not an approval.
 - `--wait 120` sets the wait in seconds. `--kind question` marks an ask that needs a decision, not a yes/no on an action.
