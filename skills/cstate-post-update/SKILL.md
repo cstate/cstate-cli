@@ -37,7 +37,7 @@ You write the draft. A human approves the exact text. Only then do you create th
 
    Exit 0 prints the path and the Markdown preview. A nonzero exit means the draft is invalid; fix it and validate again.
 
-3. Ask for approval with the exact public text.
+3. Ask for approval with the exact public text. The cState apps show only the title of an ask, so first show the full text to the user in the chat. The approver must have read it before they approve.
 
    ```sh
    cstate ask "Publish status update: Checkout API errors" --detail "$(cat /path/to/draft.json)" --agent "Claude Code" --wait

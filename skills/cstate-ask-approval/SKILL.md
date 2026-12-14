@@ -25,11 +25,12 @@ The CLI reads `CSTATE_URL` and `CSTATE_TOKEN` from the environment. The token ha
 Ask and wait (default wait: 600 seconds):
 
 ```sh
-cstate ask "Push to main" --detail "git push origin main (3 commits, see git log origin/main..HEAD)" --agent "Claude Code" --wait
+cstate ask "git push origin main (3 commits)" --detail "git push origin main (3 commits, see git log origin/main..HEAD)" --agent "Claude Code" --wait
 ```
 
-- Put the title first. Keep it under 200 characters and say what will happen.
-- Put the exact command or change in `--detail` (up to 4000 characters). The human decides from this text.
+- **The cState apps show only the title, the agent and the device. They do not show `--detail`.** Put what decides the answer in the title: the exact command, or the action and its target (up to 200 characters). If it does not fit, show the full text in the chat before you ask.
+- Add the longer context in `--detail` (up to 4000 characters). `cstate asks --json` and the server API show it.
+- The apps alert for a new ask only while they run, so also tell the user in the chat that an ask waits, with its title.
 - `--wait 120` sets the wait in seconds. `--kind question` marks an ask that needs a decision, not a yes/no on an action.
 - `--json` prints `{"decision": "approved|denied|expired|timeout", "note": ..., "ask": {...}}`.
 
