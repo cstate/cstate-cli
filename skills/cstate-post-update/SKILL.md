@@ -37,7 +37,7 @@ You write the draft. A human approves the exact text. Only then do you create th
 
    Exit 0 prints the path and the Markdown preview. A nonzero exit means the draft is invalid; fix it and validate again.
 
-3. Ask for approval with the exact public text. The cState apps show only the title of an ask, so first show the full text to the user in the chat. The approver must have read it before they approve.
+3. Ask for approval with the exact public text. The cState apps show only the title of an ask, so first show the full text to the user in the chat. The approver must have read it before they approve. If the approver is not in this chat, ask them to read the full text with `cstate asks --json` first.
 
    ```sh
    cstate ask "Publish status update: Checkout API errors" --detail "$(cat /path/to/draft.json)" --agent "Claude Code" --wait
@@ -61,6 +61,19 @@ You write the draft. A human approves the exact text. Only then do you create th
    Exit 0 prints `{"path": ..., "recordType": ...}`. The command creates one local Markdown file. It never replaces an existing file and never commits, pushes or builds.
 
 6. Publish through the site's normal workflow (for example commit, push and `cstate build`) only when the approval or the user covered publication. Otherwise stop and tell the user the file is ready for review.
+
+## Update or resolve an open incident
+
+Do not create a second post for the same incident. `cstate create` cannot change a file.
+
+1. Find the file in `content/issues/`.
+2. Add the new update at the top of the body, with a label such as `*Monitoring*`.
+3. To resolve, set `resolved: true` and `resolvedWhen`.
+4. Get approval for the new text as in step 3 above. Only then commit or publish.
+
+## Planned maintenance
+
+The CLI rejects a `date` in the future. To announce maintenance, set `informational: true`, leave out `date`, and put the start and end time in the title and body.
 
 ## Rules
 

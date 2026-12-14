@@ -18,6 +18,8 @@ Do not page for routine questions or approvals. Use the `cstate-ask-approval` sk
 
 ## Commands
 
+Run `cstate status` first. With `Mode: dry run`, the page is recorded and **nobody is notified**. Tell the user that, so they can reach the person another way.
+
 ```sh
 cstate page "Checkout API returns 500 after deploy 4f2c1a" --detail "Started 14:02 UTC. Rolled back once, errors continue. Need a decision on the database migration." --agent "Claude Code"
 ```
@@ -32,7 +34,7 @@ The command prints the page id, its status and the recipients. An empty recipien
 
 | Exit code | Meaning | What you do |
 | --- | --- | --- |
-| 0 | The page was triggered | Tell the user who was paged. Keep the system safe and wait. |
+| 0 | The page was triggered | Tell the user who was paged (in dry run: that nobody was notified). Keep the system safe and wait. |
 | 1 | Error: no configuration, server unreachable, no paging route (HTTP 409), bad token | The page did not go out. Tell the user now, with the error text. |
 
 ## Rules
