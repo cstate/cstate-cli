@@ -10,6 +10,7 @@ import * as hugo from '../lib/hugo.js';
 import { askCmd, asksCmd, answerCmd, pageCmd, statusCmd } from '../lib/commands/agent.js';
 import { hookCmd } from '../lib/commands/hook.js';
 import { skillsListCmd, skillsShowCmd, skillsPullCmd, skillsPushCmd, skillsRmCmd } from '../lib/commands/skills.js';
+import { registerSecurity } from '../lib/commands/security.js';
 
 program
 	.name('cstate')
@@ -97,7 +98,7 @@ remote(program.command('status'))
 	.action(statusCmd);
 
 remote(program.command('mcp'))
-	.description('Run a stdio MCP server with six tools: cstate_ask_approval, cstate_page_oncall, cstate_status, cstate_list_asks, cstate_list_skills and cstate_get_skill')
+	.description('Run a stdio MCP server with twelve tools: six for approvals, paging, status and skills, and six cstate_security_* tools for findings and scans')
 	.option('--agent <name>', 'Agent name shown to the human (default: the MCP client name)')
 	.action(async options => (await import('../lib/commands/mcp.js')).mcpCmd(options));
 
@@ -147,6 +148,9 @@ remote(skills.command('rm'))
 	.option('--json', 'Print JSON')
 	.action(skillsRmCmd);
 
+// Security: repositories, scans and findings of MonitorBot's /v1/security routes. Same connection options as above.
+registerSecurity(program, remote);
+
 // Passthrough commands keep value-taking flags, argument ordering, and a
 // downstream -- separator. A leading -- belongs to this wrapper and is consumed.
 for (const [name, description, action] of [
@@ -172,6 +176,7 @@ program.on('--help', () => {
 	console.log('  $ cstate serve        # Run hugo serve');
 	console.log('  $ cstate build        # Build with Hugo');
 	console.log('  $ cstate build -w     # Build with Hugo with watch flag');
+	console.log('  $ cstate security status   # Open findings, last scan and spend from MonitorBot');
 });
 
 try {

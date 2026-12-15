@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased security — 2026-12-15
+
+- Added `cstate security` for MonitorBot's `/v1/security` routes: `status`, `repos` (`add`, `edit`, `delete`), `scan` (`--estimate`, `--batch`, `--wait`, `show`, `stop`), `scans`, `findings` (`show`, `dismiss`, `snooze`, `reopen`, `fix`, `agent`, `fix-pr`), `deps`, `providers`, `budget`, `sarif import|export`, `sbom export` and `ci`.
+- `cstate security ci` scans, waits, prints a summary and exits 1 when findings at or above `--fail-on` stay open. README has a GitHub Actions and a GitLab CI example.
+- Tokens and API keys for repositories and providers come from an environment variable or stdin; a value on the command line prints a warning.
+- `cstate mcp` now has twelve tools: added `cstate_security_status`, `cstate_security_findings`, `cstate_security_finding`, `cstate_security_scan_start`, `cstate_security_finding_dismiss` and `cstate_security_finding_fix_diff`.
+- Added the bundled skill `cstate-security`.
+
 ## Unreleased agent skills — 2026-12-12
 
 - Added `cstate skills` (`list`, `show <slug>`, `pull <slug>|--all`, `push <folder>`, `rm <slug>`) for the agent skills that a MonitorBot server holds. `pull` writes to `~/.claude/skills`, `~/.codex/skills`, `~/.agents/skills`, the project (`--project`) or a directory (`--to`), and does not overwrite other local content without `--force`.

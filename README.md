@@ -188,7 +188,7 @@ cstate skills rm <slug> [--json]
 
 ### `cstate mcp`
 
-A stdio [MCP](https://modelcontextprotocol.io) server with six tools: `cstate_ask_approval` (creates an ask, waits, returns `decision`, `note`, `answeredBy`), `cstate_page_oncall`, `cstate_status`, `cstate_list_asks`, `cstate_list_skills` (the skills of the server) and `cstate_get_skill` (returns `SKILL.md` and the other files of one skill as text, so an agent can load a runbook at run time). For Claude Code, add it to `.mcp.json`:
+A stdio [MCP](https://modelcontextprotocol.io) server with twelve tools. Six are for approvals, paging, status and skills; six are `cstate_security_*` tools (see [Security](#security-findings-and-scans-from-monitorbot)). The first six: `cstate_ask_approval` (creates an ask, waits, returns `decision`, `note`, `answeredBy`), `cstate_page_oncall`, `cstate_status`, `cstate_list_asks`, `cstate_list_skills` (the skills of the server) and `cstate_get_skill` (returns `SKILL.md` and the other files of one skill as text, so an agent can load a runbook at run time). For Claude Code, add it to `.mcp.json`:
 
 ```json
 {
@@ -239,7 +239,7 @@ The hook also accepts the `PreToolUse` event and then answers with `permissionDe
 
 ### Agent Skills
 
-The `skills/` directory holds five [Agent Skills](https://code.claude.com/docs/en/skills) that teach an agent when and how to use these commands:
+The `skills/` directory holds six [Agent Skills](https://code.claude.com/docs/en/skills) that teach an agent when and how to use these commands:
 
 | Skill | Use |
 | --- | --- |
@@ -248,6 +248,7 @@ The `skills/` directory holds five [Agent Skills](https://code.claude.com/docs/e
 | `cstate-status` | Read service status before and after risky work |
 | `cstate-post-update` | Draft a status update and get approval before publishing |
 | `cstate-skills` | List and load the server's skills before work on a monitored system |
+| `cstate-security` | Read findings, start scans and hand a finding to a coding agent |
 
 Install them by copying or linking the folders into your skills directory:
 
@@ -262,6 +263,174 @@ for s in "$SKILLS"/cstate-*; do ln -s "$s" ~/.claude/skills/; done   # symlink t
 ```
 
 For one project, use `.claude/skills/` in that repository instead. Each skill carries the rule that a denial is final: the agent does not retry or work around it.
+
+## Security: findings and scans from MonitorBot
+
+`cstate security` talks to the security module of MonitorBot (see its `docs/security-v7.md`). MonitorBot watches your code repositories. It reports advisories in packages, secrets, known bad code patterns and, with your own AI key, vulnerabilities that a model confirmed. Turn the module on with `MONITORBOT_SECURITY_ENABLED=true`.
+
+It uses the same connection as the other commands: `CSTATE_URL` and `CSTATE_TOKEN`, or `--url` and `--token`. The token needs the `security` scope to read. Starting scans and changing repositories, providers or budgets also needs `admin`. A token with `security` and `ci` can import SARIF but cannot start a scan.
+
+```sh
+cstate security status                      # open findings by severity, last scan, spend this month, AI on or off
+cstate security repos                       # list; also: repos add | edit | delete
+cstate security scan api --wait             # scan and follow it
+cstate security findings --severity high    # open findings, worst first
+cstate security findings show fnd-1a2b3c    # where, trace, why it was confirmed, reachability, history
+cstate security findings fix fnd-1a2b3c | git apply
+```
+
+### Commands
+
+| Command | What it does |
+| --- | --- |
+| `status` | Overview: open counts, last scan, spend, AI on or off |
+| `repos`, `repos add <url>`, `repos edit <repo>`, `repos delete <repo>` | Manage repositories. A `<repo>` is the id or the name |
+| `scan <repo>`, `scans`, `scan show <id>`, `scan stop <id>` | Start, list, read and stop scans |
+| `findings`, `findings show <id>` | List and read findings |
+| `findings dismiss <id> --reason ...`, `snooze <id> --until DATE\|--days N`, `reopen <id>` | Change the state of a finding |
+| `findings fix <id>`, `findings agent <id>`, `findings fix-pr <id>` | Fix diff, hand-off prompt for a coding agent, fix pull request |
+| `deps [--repo] [--updates]` | Advisories in risk order with reachability, KEV and EPSS marks, then updates |
+| `providers`, `providers add <kind>`, `providers test <id>`, `providers delete <id>` | AI providers (your own key) |
+| `budget`, `budget set` | The three spend caps and the alert rules |
+| `sarif import <repo> FILE\|-`, `sarif export <repo>`, `sbom export <repo>` | SARIF 2.1.0 in and out, CycloneDX SBOM out |
+| `ci` | One command for a CI job (see below) |
+
+Run `cstate security <command> --help` for the options.
+
+### Output and exit codes
+
+- Text by default, in aligned columns. Color shows only on a terminal and only when `NO_COLOR` is not set.
+- `--json` is on every list and show command. It prints the MonitorBot JSON unchanged.
+- Lists read one page. `--limit N` sets the page size (findings: up to 200; scans: up to 100). `--all` follows `next_cursor` to the end; `--cursor` continues from one.
+- An error is one sentence on stderr and exit code 1.
+- `scan --wait`: exit 0 done, 1 partial (it ended early), 2 failed, 3 still running at `--timeout`. Progress goes to stderr: one line that updates in place on a terminal, plain lines otherwise.
+
+### Repositories and secrets
+
+```sh
+export GIT_TOKEN=...                        # an access token with read access
+cstate security repos add https://github.com/acme/api.git --token-env GIT_TOKEN --confirm-rights
+cstate security repos add git@github.com:acme/api.git --ssh-key ~/.ssh/deploy_key --confirm-rights
+cstate security repos add /srv/repos/api --path --confirm-rights    # a path on the MonitorBot server
+```
+
+- `--confirm-rights` states that you have the right to scan this code. On a terminal the CLI asks when it is missing.
+- A token or key comes from an environment variable (`--token-env`, `--key-env`) or from stdin (`--token-stdin`, `--key-stdin`). `--git-token` and `--key` accept the value on the command line and print a warning: the shell history and the process list keep it.
+- MonitorBot stores the secret encrypted and never returns it. `repos` shows only the last characters.
+- `repos delete <repo>` removes the repository and its findings and asks first (`--yes` skips the question). `repos delete <repo> --checkout` removes only the local copy of the code.
+
+### Scans, cost and batch mode
+
+```sh
+cstate security scan api --estimate     # cost estimate, live and batch price; starts nothing
+cstate security scan api --wait         # full scan, follow it
+cstate security scan api --kind advisory --wait    # re-check stored packages; no AI, no cost
+cstate security scan api --batch --wait --timeout 90000
+```
+
+- Without an AI provider, or with AI off for the repository, a scan runs the dependency, secret and pattern steps and costs nothing.
+- `--batch` sends the AI steps to the provider's batch API at half the price. **Results take up to 24 hours**, often much less. The scan waits without holding a slot, and `--wait` prints a waiting line until the scan ends or `--timeout` runs out (default 1800 seconds, 90000 with `--batch`). Claude, OpenAI and Gemini offer batch mode.
+- Caps stop a scan at its limit and keep what it confirmed. See and change them with `cstate security budget`. Amounts are US dollars. The numbers are estimates; the provider invoice is the truth.
+
+### Findings
+
+```sh
+cstate security findings --repo api --severity high --reachability used
+cstate security findings --state all --kind secret --all --json
+cstate security findings dismiss fnd-1a2b3c --reason "test fixture, not deployed"
+cstate security findings snooze fnd-1a2b3c --days 14
+```
+
+Filters: `--repo`, `--severity`, `--kind advisory|secret|pattern|ai|import`, `--state open|fixed|dismissed|snoozed|all` (default `open`), `--verdict confirmed|plausible`, `--reachability used|not_used|unknown`. A `plausible` finding shows as `unconfirmed`: a model suspected it but could not confirm it.
+
+- `findings fix <id>` asks MonitorBot's review model for a patch and prints the diff alone on stdout, so it pipes into `git apply`. It needs `admin` and an AI provider, costs a small amount on your key, and changes nothing. The note and the cost go to stderr.
+- `findings agent <id>` prints a prompt for a coding agent: MonitorBot's task text, then the steps of the team skill `fix-security-finding` (confirm the problem, smallest change, run the project's check, do not dismiss the finding). It adds a "sent to agent" entry to the finding's history.
+- `findings fix-pr <id>` calls `POST /v1/security/findings/{id}/fix-pr`. A MonitorBot without that route answers with a plain message and exit code 1.
+
+### `cstate security ci`
+
+For a CI job. It starts a full scan, waits, prints a summary table of open findings by severity, and exits 1 when findings at or above `--fail-on` remain open.
+
+```sh
+cstate security ci --repo api --fail-on high --sarif-out cstate.sarif
+```
+
+| Option | Meaning |
+| --- | --- |
+| `--repo` | Repository id or name. Default: the only repository on the server |
+| `--fail-on critical\|high\|medium\|low\|none` | Lowest severity that fails the job. Default `high` |
+| `--new-only` | Count only findings first seen in this scan |
+| `--sarif-out FILE` | Write the open findings as SARIF 2.1.0 |
+| `--ai` | Allow the AI steps. Without it, a repository that has AI on is refused, so a CI job never spends your AI key by accident |
+| `--timeout` | Seconds to wait for the scan. Default 1800 |
+| `--json` | One JSON result: `scan`, `counts`, `failing`, `exit_code` |
+
+Open means confirmed and not dismissed, snoozed or fixed. Exit codes: 0 no such findings, 1 findings remain (or an error), 2 the scan failed, 3 the scan was still running at the timeout. When a scan ends early (a limit or a budget cap), the CLI warns and judges the findings it has.
+
+MonitorBot scans its own copy of the repository's tracked branch, not the CI workspace. Run the job after a merge or on a schedule.
+
+GitHub Actions. Store `CSTATE_URL` and `CSTATE_TOKEN` as repository secrets. The token needs `security` and `admin`.
+
+```yaml
+name: cstate-security
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 6 * * 1'
+permissions:
+  contents: read
+  security-events: write
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npx --yes cstate-cli security ci --repo api --fail-on high --sarif-out cstate.sarif
+        env:
+          CSTATE_URL: ${{ secrets.CSTATE_URL }}
+          CSTATE_TOKEN: ${{ secrets.CSTATE_TOKEN }}
+      - uses: github/codeql-action/upload-sarif@v3
+        if: always() && hashFiles('cstate.sarif') != ''
+        with:
+          sarif_file: cstate.sarif
+```
+
+GitLab CI. Store `CSTATE_URL` and `CSTATE_TOKEN` as masked CI/CD variables.
+
+```yaml
+cstate-security:
+  image: node:22
+  stage: test
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+  script:
+    - npx --yes cstate-cli security ci --repo api --fail-on high --sarif-out cstate.sarif
+  artifacts:
+    when: always
+    paths:
+      - cstate.sarif
+```
+
+To bring in SARIF from another scanner, run `cstate security sarif import api results.sarif` (or `-` for stdin). The findings get the kind `import`.
+
+### Security tools for MCP
+
+`cstate mcp` adds six tools. They use the same token. The scope rules above apply.
+
+| Tool | Use |
+| --- | --- |
+| `cstate_security_status` | Overview. Read-only |
+| `cstate_security_findings` | List findings with filters and a cursor. Read-only |
+| `cstate_security_finding` | One finding with excerpt, trace, reachability and history. Read-only |
+| `cstate_security_scan_start` | Start a scan. Default kind `advisory` (no AI). Optional `wait_seconds` |
+| `cstate_security_finding_dismiss` | Dismiss with a reason. Only when the user says so |
+| `cstate_security_finding_fix_diff` | A suggested diff as text. Costs a little on your AI key. Changes nothing |
+
+The Claude Code hook (`cstate hook claude-code`) is unchanged: it asks a person about tool calls and has no security event.
 
 ## Servers, CI and scheduled jobs
 
