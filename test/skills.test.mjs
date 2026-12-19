@@ -127,7 +127,7 @@ test('mcp lists the server skills and returns SKILL.md and the other files as te
 	await call('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'fixture-client', version: '1.0.0' } });
 	child.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
 	const tools = (await call('tools/list', {})).result.tools.filter(tool => tool.name.includes('skill'));
-	assert.deepEqual(tools.map(tool => [tool.name, tool.annotations.readOnlyHint]), [['cstate_list_skills', true], ['cstate_get_skill', true]]);
+	assert.deepEqual(tools.map(tool => [tool.name, tool.annotations.readOnlyHint]), [['cstate_list_skills', true], ['cstate_get_skill', true], ['cstate_search_skills', true]]);
 	assert.match(tools[0].description, /BEFORE you work on a system/); assert.deepEqual(tools[1].inputSchema.required, ['slug']);
 	const listed = (await call('tools/call', { name: 'cstate_list_skills', arguments: {} })).result;
 	assert.deepEqual(JSON.parse(listed.content[0].text), { enabled: true, environment: 'staging',

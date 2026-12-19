@@ -44,6 +44,7 @@
     "js-yaml": "4.3.2",
     "moment": "2.31.0",
     "moment-timezone": "0.6.5",
+    "skills": "1.11.0",
     "slugify": "^1.6.6",
     "zod": "4.6.7"
   },

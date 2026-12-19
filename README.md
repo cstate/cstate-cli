@@ -6,6 +6,8 @@ A CLI tool to help you create and manage content for your [cState](https://cstat
 
 This checkout targets cState v7 and needs Node.js 20 or later. Install Hugo separately and keep it on `PATH`; Hugo 0.158.0 or later is required by the v7 theme. The CLI does not publish content automatically.
 
+The `skills` dependency needs Node.js 22.20 or later. Only the internal skills helper loads it (see [`cstate skills`](#cstate-skills)). Every public command still runs on Node.js 20.
+
 ## Installation
 
 You can install `cstate-cli` globally using npm:
@@ -163,6 +165,7 @@ A MonitorBot server holds the agent skills of its environment: runbooks for thes
 
 ```sh
 cstate skills [--json]                    # same as: cstate skills list
+cstate skills search <words> [--limit <n>] [--json]   # skills.sh catalogue and the server
 cstate skills show <slug> [--json]        # prints SKILL.md; --json prints every file
 cstate skills pull <slug> [--to claude|codex|agents|<dir>] [--project] [--force] [--json]
 cstate skills pull --all [--to ...]
@@ -186,9 +189,24 @@ cstate skills rm <slug> [--json]
 - When the local folder holds other content, `pull` writes nothing for that skill and exits 1. `--force` replaces the whole folder.
 - `push` uploads the folder with `PUT /v1/skills/<slug>` and replaces the skill on the server. The slug is the folder name unless you give `--slug`. Hidden files and folders are left out. Limits: 1 to 40 UTF-8 text files, 256 KB for each file, 1 MB in total, at most 4 path levels, no symlinks.
 
+`search` looks in two places: the public [skills.sh](https://skills.sh) catalogue, and the skills of the server when `CSTATE_URL` and `CSTATE_TOKEN` (or `--url` and `--token`) are set. A server skill matches when every word is in its slug, name, description, category or systems.
+
+```text
+server  db-failover  db-failover  incident  db
+skills.sh  supabase/agent-skills/supabase-postgres-best-practices  supabase-postgres-best-practices  525507 installs
+```
+
+- A server line is: `server`, slug, name, category, systems. A catalogue line is: `skills.sh`, the catalogue id (`owner/repo/skill`), name, installs.
+- `--limit` sets the results from each place: 1 to 50, default 10.
+- `--json` prints `{"query", "skills", "errors"}`. Each result has an `install` command: `cstate skills pull <slug>`, or `npx skills add <owner/repo> --skill <skill>`.
+- When one place fails, the other still answers and the failure goes to stderr. The exit code is 1 only when nothing was found and a place failed.
+- The query is sent to skills.sh. A catalogue skill is third-party text and scripts: read it before you install it.
+
+`cstate _skills-helper` is internal and hidden from help. The cState Mac app uses it to install, remove, check and update skills with the `skills` package (pinned at 1.11.0). It reads one JSON request on stdin and writes one JSON result. It turns telemetry to skills.sh off unless a request turns it on. Its request shape can change with the app.
+
 ### `cstate mcp`
 
-A stdio [MCP](https://modelcontextprotocol.io) server with twelve tools. Six are for approvals, paging, status and skills; six are `cstate_security_*` tools (see [Security](#security-findings-and-scans-from-monitorbot)). The first six: `cstate_ask_approval` (creates an ask, waits, returns `decision`, `note`, `answeredBy`), `cstate_page_oncall`, `cstate_status`, `cstate_list_asks`, `cstate_list_skills` (the skills of the server) and `cstate_get_skill` (returns `SKILL.md` and the other files of one skill as text, so an agent can load a runbook at run time). For Claude Code, add it to `.mcp.json`:
+A stdio [MCP](https://modelcontextprotocol.io) server with thirteen tools. Seven are for approvals, paging, status and skills; six are `cstate_security_*` tools (see [Security](#security-findings-and-scans-from-monitorbot)). The first seven: `cstate_ask_approval` (creates an ask, waits, returns `decision`, `note`, `answeredBy`), `cstate_page_oncall`, `cstate_status`, `cstate_list_asks`, `cstate_list_skills` (the skills of the server), `cstate_get_skill` (returns `SKILL.md` and the other files of one skill as text, so an agent can load a runbook at run time) and `cstate_search_skills` (the same search as `cstate skills search`, read-only). For Claude Code, add it to `.mcp.json`:
 
 ```json
 {
@@ -237,32 +255,17 @@ Add it to `~/.claude/settings.json` (all projects) or `.claude/settings.json` (o
 
 The hook also accepts the `PreToolUse` event and then answers with `permissionDecision` `allow` or `deny`. `PreToolUse` runs before every matching tool call, including calls that are already allowed, so use it only with a narrow `--match`.
 
-### Agent Skills
+### Agent skills
 
-The `skills/` directory holds six [Agent Skills](https://code.claude.com/docs/en/skills) that teach an agent when and how to use these commands:
-
-| Skill | Use |
-| --- | --- |
-| `cstate-ask-approval` | Ask before destructive, irreversible or production actions |
-| `cstate-page-oncall` | Page the person on call |
-| `cstate-status` | Read service status before and after risky work |
-| `cstate-post-update` | Draft a status update and get approval before publishing |
-| `cstate-skills` | List and load the server's skills before work on a monitored system |
-| `cstate-security` | Read findings, start scans and hand a finding to a coding agent |
-
-Install them by copying or linking the folders into your skills directory:
+The cState agent skills teach an agent when and how to use these commands. They are in [cstate/cstate-ai-skills](https://github.com/cstate/cstate-ai-skills): `cstate-ask-approval`, `cstate-page-oncall`, `cstate-status`, `cstate-post-update`, `cstate-skills`, `cstate-security` and more. Install them with the `skills` command:
 
 ```sh
-# from an npm install
-SKILLS="$(npm root -g)/cstate-cli/skills"
-# or from a checkout: SKILLS=/path/to/cstate-cli/skills
-
-mkdir -p ~/.claude/skills
-cp -R "$SKILLS"/cstate-* ~/.claude/skills/           # copy, or
-for s in "$SKILLS"/cstate-*; do ln -s "$s" ~/.claude/skills/; done   # symlink to follow updates
+npx skills add cstate/cstate-ai-skills --skill cstate-ask-approval --skill cstate-page-oncall --skill cstate-status
 ```
 
-For one project, use `.claude/skills/` in that repository instead. Each skill carries the rule that a denial is final: the agent does not retry or work around it.
+Add `-g` for all projects and `-a claude-code` (or `codex`, `cursor`) for one agent. Each skill carries the rule that a denial is final: the agent does not retry or work around it.
+
+The `skills/` folder of this repository holds only a README that points there. It is removed in the next release.
 
 ## Security: findings and scans from MonitorBot
 

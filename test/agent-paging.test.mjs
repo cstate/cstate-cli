@@ -154,7 +154,7 @@ test('claude-code hook maps the permission request to allow or deny and falls th
 	assert.equal(other.stdout, ''); assert.equal(fake.asks.size, before + 1);
 	assert.equal((await run(['hook', 'claude-code', '--match', '('], { ...fake, input: stdin('x') })).status, 1);
 });
-test('mcp lists twelve tools over stdio and returns the human decision', async t => {
+test('mcp lists thirteen tools over stdio and returns the human decision', async t => {
 	const fake = await fakeServer(t, body => ({ after: 100, state: body.title === 'Drop table' ? 'denied' : 'approved', note: 'checked' }));
 	const child = spawn(process.execPath, [command, 'mcp'], { env: { ...process.env, CSTATE_URL: fake.url, CSTATE_TOKEN: token, CSTATE_AGENT: '' } });
 	t.after(() => child.kill());
@@ -165,7 +165,7 @@ test('mcp lists twelve tools over stdio and returns the human decision', async t
 	assert.equal(init.result.serverInfo.name, 'cstate');
 	child.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
 	const tools = (await call('tools/list', {})).result.tools;
-	assert.deepEqual(tools.map(tool => tool.name), ['cstate_ask_approval', 'cstate_page_oncall', 'cstate_status', 'cstate_list_asks', 'cstate_list_skills', 'cstate_get_skill',
+	assert.deepEqual(tools.map(tool => tool.name), ['cstate_ask_approval', 'cstate_page_oncall', 'cstate_status', 'cstate_list_asks', 'cstate_list_skills', 'cstate_get_skill', 'cstate_search_skills',
 		'cstate_security_status', 'cstate_security_findings', 'cstate_security_finding', 'cstate_security_scan_start', 'cstate_security_finding_dismiss', 'cstate_security_finding_fix_diff']);
 	assert.deepEqual(tools[0].inputSchema.required, ['title']);
 	assert.match(tools[0].description, /BEFORE any destructive, irreversible or production action/); assert.match(tools[0].description, /denial is final/);

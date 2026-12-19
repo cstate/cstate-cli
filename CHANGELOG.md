@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased skills catalogue — 2026-12-19
+
+- Added `cstate skills search <words>`. It searches the skills.sh catalogue and, with `CSTATE_URL` and `CSTATE_TOKEN`, the skills of the server. `--json` gives an install command for each result.
+- `cstate mcp` now has thirteen tools: added `cstate_search_skills`.
+- Added the internal `cstate _skills-helper` for the cState Mac app. It installs, removes, checks and updates agent skills with the `skills` package, a new dependency pinned at 1.11.0. It needs Node.js 22.20 or later; the public commands still run on Node.js 20. Telemetry to skills.sh is off unless a request turns it on.
+- The bundled skills moved to `cstate/cstate-ai-skills` (`npx skills add cstate/cstate-ai-skills`). `skills/` now holds only a README that points there. It is removed in the next release.
+
 ## Unreleased security — 2026-12-15
 
 - Added `cstate security` for MonitorBot's `/v1/security` routes: `status`, `repos` (`add`, `edit`, `delete`), `scan` (`--estimate`, `--batch`, `--wait`, `show`, `stop`), `scans`, `findings` (`show`, `dismiss`, `snooze`, `reopen`, `fix`, `agent`, `fix-pr`), `deps`, `providers`, `budget`, `sarif import|export`, `sbom export` and `ci`.

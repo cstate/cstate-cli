@@ -9,7 +9,7 @@ import devCmd from '../lib/commands/dev.js';
 import * as hugo from '../lib/hugo.js';
 import { askCmd, asksCmd, answerCmd, pageCmd, statusCmd } from '../lib/commands/agent.js';
 import { hookCmd } from '../lib/commands/hook.js';
-import { skillsListCmd, skillsShowCmd, skillsPullCmd, skillsPushCmd, skillsRmCmd } from '../lib/commands/skills.js';
+import { skillsListCmd, skillsSearchCmd, skillsShowCmd, skillsPullCmd, skillsPushCmd, skillsRmCmd } from '../lib/commands/skills.js';
 import { registerSecurity } from '../lib/commands/security.js';
 
 program
@@ -98,7 +98,7 @@ remote(program.command('status'))
 	.action(statusCmd);
 
 remote(program.command('mcp'))
-	.description('Run a stdio MCP server with twelve tools: six for approvals, paging, status and skills, and six cstate_security_* tools for findings and scans')
+	.description('Run a stdio MCP server with thirteen tools: seven for approvals, paging, status and skills, and six cstate_security_* tools for findings and scans')
 	.option('--agent <name>', 'Agent name shown to the human (default: the MCP client name)')
 	.action(async options => (await import('../lib/commands/mcp.js')).mcpCmd(options));
 
@@ -112,12 +112,19 @@ remote(program.command('hook'))
 
 // Agent skills: runbooks (a folder with SKILL.md) that the MonitorBot server holds for its environment.
 const skills = program.command('skills')
-	.description('List, read, pull and push the agent skills of the MonitorBot server');
+	.description('List, read, pull and push the agent skills of the MonitorBot server, and search the skills.sh catalogue');
 
 remote(skills.command('list', { isDefault: true }))
 	.description('List the skills on the server: slug, name, category, systems, short checksum')
 	.option('--json', 'Print JSON')
 	.action(skillsListCmd);
+
+remote(skills.command('search'))
+	.description('Search the skills.sh catalogue and, when CSTATE_URL and CSTATE_TOKEN are set, the skills of the server')
+	.argument('<query...>', 'Words to search for')
+	.option('--limit <number>', 'Results from each place, 1 to 50 (default 10)')
+	.option('--json', 'Print JSON')
+	.action((words, options) => skillsSearchCmd(words.join(' '), options));
 
 remote(skills.command('show'))
 	.description('Print the SKILL.md of a skill')
@@ -147,6 +154,12 @@ remote(skills.command('rm'))
 	.argument('<slug>', 'Skill slug')
 	.option('--json', 'Print JSON')
 	.action(skillsRmCmd);
+
+// Internal, hidden from help: the cState Mac app installs, removes, checks and updates agent skills through this
+// helper. One JSON request on stdin, one JSON result on stdout. See lib/skills-helper.js.
+program.command('_skills-helper', { hidden: true })
+	.description('Internal: skills helper for the cState apps')
+	.action(async () => (await import('../lib/skills-helper.js')).helperMain());
 
 // Security: repositories, scans and findings of MonitorBot's /v1/security routes. Same connection options as above.
 registerSecurity(program, remote);
