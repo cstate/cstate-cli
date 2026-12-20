@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.0 — 2026-12-20
+
+First npm release of the v7 CLI. It needs a cState v7 site and replaces the 1.0.0 package of December 2024. It holds everything listed under Unreleased below.
+
 ## Unreleased skills catalogue — 2026-12-19
 
 - Added `cstate skills search <words>`. It searches the skills.sh catalogue and, with `CSTATE_URL` and `CSTATE_TOKEN`, the skills of the server. `--json` gives an install command for each result.
