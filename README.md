@@ -308,11 +308,26 @@ live_tests: [staging.example.com]
 budget_usd: 5
 ```
 
+A command can also cut off a supplier. This one blocks the app of a supplier in Microsoft 365, so nobody and nothing signs in through it, and lets it in again with **Undo**. Use it in a rule for "supplier breach". Your Azure sign-in stays on this computer.
+
+```yaml
+commands:
+  block-app:
+    title: Block a supplier's app in Microsoft 365
+    phase: contain
+    run: >-
+      az rest --method PATCH --uri "https://graph.microsoft.com/v1.0/servicePrincipals(appId='{app}')" --body '{"accountEnabled":false}'
+    undo: >-
+      az rest --method PATCH --uri "https://graph.microsoft.com/v1.0/servicePrincipals(appId='{app}')" --body '{"accountEnabled":true}'
+    params: { app: [00000000-0000-0000-0000-000000000000] }   # the application id in Entra
+```
+
 How it works:
 
 - **A fresh copy.** Each job clones the repository into its own folder and deletes it after. Your own folder is not touched. The git folder is outside the copy, so an agent cannot change hooks or settings.
 - **A sandbox.** Setup, checks and agents run inside `sandbox-exec` on a Mac or `bubblewrap` on Linux. They cannot read your home folder, except the folders of your tools. Checks reach only localhost, unless you set `network: true`. Codex uses its own sandbox, which can read other files on the computer and has no network.
 - **Agents have no shell.** They read and edit files in the copy. The runner makes the commit, runs your checks and sends the change.
+- **The next agent takes over.** The first agent in the file does the work. When it fails or goes quiet for 4 minutes (Codex 8, a local model 15), the next one starts from a clean copy. Work of a local model never moves to a model in the cloud.
 - **The careful way wins.** The runner pushes only when every check passed. It opens a pull request when no check is set, when a check failed before the change too, or when an agent changed a test. A change to a build file such as `.github/workflows` is only shown. A change that holds a key or a token does not leave the computer.
 - **Timed commands end by themselves.** The runner writes the end down before it starts the command. It ends at its time also when MonitorBot is away or the runner restarts.
 - **Live tests** reach only the hosts under `live_tests`, through the command `cstate-request` with a limit on the number of requests. The runner repeats each request itself. Only then is a finding confirmed. Read the rules of your model provider first: some allow live tests only after they verify you.
