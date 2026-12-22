@@ -11,6 +11,7 @@ import { askCmd, asksCmd, answerCmd, pageCmd, statusCmd } from '../lib/commands/
 import { hookCmd } from '../lib/commands/hook.js';
 import { skillsListCmd, skillsSearchCmd, skillsShowCmd, skillsPullCmd, skillsPushCmd, skillsRmCmd } from '../lib/commands/skills.js';
 import { registerSecurity } from '../lib/commands/security.js';
+import { registerRunner } from '../lib/commands/runner.js';
 
 program
 	.name('cstate')
@@ -163,6 +164,8 @@ program.command('_skills-helper', { hidden: true })
 
 // Security: repositories, scans and findings of MonitorBot's /v1/security routes. Same connection options as above.
 registerSecurity(program, remote);
+// The runner: a program on your computer that does the work MonitorBot asks for. It has its own token.
+registerRunner(program);
 
 // Passthrough commands keep value-taking flags, argument ordering, and a
 // downstream -- separator. A leading -- belongs to this wrapper and is consumed.

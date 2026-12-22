@@ -267,6 +267,56 @@ Add `-g` for all projects and `-a claude-code` (or `codex`, `cursor`) for one ag
 
 The `skills/` folder of this repository holds only a README that points there. It is removed in the next release.
 
+## Runner: let MonitorBot do the work on your computer
+
+`cstate runner` is a program on your Mac or your server. It asks MonitorBot for work and does it: update a package, let an agent fix a finding, run a command that you named, look at your servers over SSH, or run a security test. MonitorBot never connects to your computer, and it cannot send a command or a script. It can only name something that is in your runner file.
+
+```bash
+cstate runner init              # writes ~/.config/cstate/runner.yml; asks for the token from cState (Security, Setup)
+cstate runner add ~/code/api    # adds a repository with the setup and the checks it finds
+cstate runner check             # checks the file, the sandbox, the agents, git, the servers and the connection
+cstate runner try api "Fix the typo in the README"    # one task, prints the difference, sends nothing
+cstate runner start             # waits for work
+cstate runner service install   # keeps it at work: LaunchAgent on a Mac, systemd user service on Linux
+```
+
+```yaml
+url: https://status-api.example.com
+agents:
+  - id: opencode
+    model: lmstudio/qwen3.5-27b     # a local model; leave it out for the default of opencode
+  - claude
+  - codex
+  - id: my-agent                    # any program; it gets the task on stdin
+    run: [my-agent, --file, "{task_file}"]
+repos:
+  api:
+    url: git@github.com:acme/api.git
+    deliver: [pr, push]             # patch is always allowed
+    setup: npm ci --ignore-scripts
+    checks: { test: npm test }
+    protect: ["infra/**"]           # an agent may propose a change here, never send it
+commands:
+  close-site:
+    phase: contain
+    run: ssh {server} sudo /usr/local/bin/office-only on
+    undo: ssh {server} sudo /usr/local/bin/office-only off
+    params: { server: [web-1, web-2] }
+servers:
+  web-1: { ssh: web-1, every: 15 }
+live_tests: [staging.example.com]
+budget_usd: 5
+```
+
+How it works:
+
+- **A fresh copy.** Each job clones the repository into its own folder and deletes it after. Your own folder is not touched. The git folder is outside the copy, so an agent cannot change hooks or settings.
+- **A sandbox.** Setup, checks and agents run inside `sandbox-exec` on a Mac or `bubblewrap` on Linux. They cannot read your home folder, except the folders of your tools. Checks reach only localhost, unless you set `network: true`. Codex uses its own sandbox, which can read other files on the computer and has no network.
+- **Agents have no shell.** They read and edit files in the copy. The runner makes the commit, runs your checks and sends the change.
+- **The careful way wins.** The runner pushes only when every check passed. It opens a pull request when no check is set, when a check failed before the change too, or when an agent changed a test. A change to a build file such as `.github/workflows` is only shown. A change that holds a key or a token does not leave the computer.
+- **Timed commands end by themselves.** The runner writes the end down before it starts the command. It ends at its time also when MonitorBot is away or the runner restarts.
+- **Live tests** reach only the hosts under `live_tests`, through the command `cstate-request` with a limit on the number of requests. The runner repeats each request itself. Only then is a finding confirmed. Read the rules of your model provider first: some allow live tests only after they verify you.
+
 ## Security: findings and scans from MonitorBot
 
 `cstate security` talks to the security module of MonitorBot (see its `docs/security-v7.md`). MonitorBot watches your code repositories. It reports advisories in packages, secrets, known bad code patterns and, with your own AI key, vulnerabilities that a model confirmed. Turn the module on with `MONITORBOT_SECURITY_ENABLED=true`.
@@ -275,6 +325,12 @@ It uses the same connection as the other commands: `CSTATE_URL` and `CSTATE_TOKE
 
 ```sh
 cstate security status                      # open findings by severity, last scan, spend this month, AI on or off
+cstate security responses                   # what cState did or wants to do; also: show | approve | deny | stop | retry | undo
+cstate security updates                     # package updates; also: run <repo> | auto <repo> on
+cstate security servers                     # software and open ports of your servers; also: show | add | remove
+cstate security surface                     # your hosts on the internet; also: domains | add | verify | scan
+cstate security news                        # security news about what you use; also: suppliers
+cstate security tests                       # security tests by an agent; also: start | show | stop | checks
 cstate security repos                       # list; also: repos add | edit | delete
 cstate security scan api --wait             # scan and follow it
 cstate security findings --severity high    # open findings, worst first

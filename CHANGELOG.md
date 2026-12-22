@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased runner — 2026-12-22
+
+- Added `cstate runner`: `init`, `add`, `check`, `start`, `status`, `try` and `service install|remove`. It lets MonitorBot start agents, package updates, named commands and security tests on your Mac or server. Everything it may do is in one file, `~/.config/cstate/runner.yml`.
+- Agents: opencode, Claude Code, Codex and any program that you name with `run`. opencode comes first. Local models work.
+- Added `cstate security responses`, `updates`, `servers`, `surface`, `news`, `suppliers` and `tests`.
+
 ## 2.0.0 — 2026-12-20
 
 First npm release of the v7 CLI. It needs a cState v7 site and replaces the 1.0.0 package of December 2024. It holds everything listed under Unreleased below.
