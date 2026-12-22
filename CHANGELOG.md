@@ -4,6 +4,7 @@
 
 - Added `cstate runner`: `init`, `add`, `check`, `start`, `status`, `try` and `service install|remove`. It lets MonitorBot start agents, package updates, named commands and security tests on your Mac or server. Everything it may do is in one file, `~/.config/cstate/runner.yml`.
 - Agents: opencode, Claude Code, Codex and any program that you name with `run`. opencode comes first. Local models work.
+- `cstate --version` and the MCP server now report the real version. They said 1.0.0 before.
 - Added `cstate security responses`, `updates`, `servers`, `surface`, `news`, `suppliers` and `tests`.
 
 ## 2.0.0 — 2026-12-20

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import { program } from 'commander';
+import { version } from '../lib/version.js';
 import {audienceBuild} from '../lib/commands/audiences.js';
 import createCmd from '../lib/commands/create.js';
 import createInputCmd from '../lib/commands/create-input.js';
@@ -16,7 +17,7 @@ import { registerRunner } from '../lib/commands/runner.js';
 program
 	.name('cstate')
 	.description('CLI to manage your cState status pages')
-	.version('1.0.0')
+	.version(version)
 	.enablePositionalOptions();
 
 program.command('create')
