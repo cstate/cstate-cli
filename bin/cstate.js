@@ -10,7 +10,7 @@ import devCmd from '../lib/commands/dev.js';
 import * as hugo from '../lib/hugo.js';
 import { askCmd, asksCmd, answerCmd, pageCmd, statusCmd } from '../lib/commands/agent.js';
 import { hookCmd } from '../lib/commands/hook.js';
-import { skillsListCmd, skillsSearchCmd, skillsShowCmd, skillsPullCmd, skillsPushCmd, skillsRmCmd } from '../lib/commands/skills.js';
+import { skillsListCmd, skillsSearchCmd, skillsAddCmd, skillsShowCmd, skillsPullCmd, skillsPushCmd, skillsRmCmd } from '../lib/commands/skills.js';
 import { registerSecurity } from '../lib/commands/security.js';
 import { registerRunner } from '../lib/commands/runner.js';
 
@@ -127,6 +127,14 @@ remote(skills.command('search'))
 	.option('--limit <number>', 'Results from each place, 1 to 50 (default 10)')
 	.option('--json', 'Print JSON')
 	.action((words, options) => skillsSearchCmd(words.join(' '), options));
+
+skills.command('add')
+	.description('Install a skills.sh skill of an official maker, or one that is text only and offline')
+	.argument('<id>', 'owner/repo/skill')
+	.option('--to <target>', 'claude (~/.claude/skills), or codex or agents (~/.agents/skills)', 'claude')
+	.option('--project', 'Use the current project and not the home directory')
+	.option('--json', 'Print JSON')
+	.action(skillsAddCmd);
 
 remote(skills.command('show'))
 	.description('Print the SKILL.md of a skill')

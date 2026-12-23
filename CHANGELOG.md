@@ -2,6 +2,8 @@
 
 ## 2.1.0 — not published yet
 
+- `cstate skills search` and `cstate_search_skills` give an install command only for skills from official makers on skills.sh, and for skills that are text only and offline. Other catalogue skills have `install: null`. Fake skills with malware are listed there. Each catalogue result has `official` and `textOnly`.
+- `cstate skills add <owner/repo/skill>` installs one catalogue skill. For a maker that is not official, it checks the files at one commit and installs that commit.
 - Added `cstate runner`: `init`, `add`, `check`, `start`, `status`, `try` and `service install|remove`. It lets MonitorBot start agents, package updates, named commands and security tests on your Mac or server. Everything it may do is in one file, `~/.config/cstate/runner.yml`.
 - Agents: opencode, Claude Code, Codex and any program that you name with `run`. opencode comes first. Local models work.
 - Checks and agents in the sandbox cannot reach the sockets of other programs. On Linux they also have no root rights when the runner runs as root.

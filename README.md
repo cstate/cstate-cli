@@ -193,14 +193,20 @@ cstate skills rm <slug> [--json]
 
 ```text
 server  db-failover  db-failover  incident  db
-skills.sh  supabase/agent-skills/supabase-postgres-best-practices  supabase-postgres-best-practices  525507 installs
+skills.sh  supabase/agent-skills/supabase-postgres-best-practices  supabase-postgres-best-practices  525507 installs  official
 ```
 
-- A server line is: `server`, slug, name, category, systems. A catalogue line is: `skills.sh`, the catalogue id (`owner/repo/skill`), name, installs.
+- A server line is: `server`, slug, name, category, systems. A catalogue line is: `skills.sh`, the catalogue id (`owner/repo/skill`), name, installs, and `official`, `text only` or `not installable`.
 - `--limit` sets the results from each place: 1 to 50, default 10.
-- `--json` prints `{"query", "skills", "errors"}`. Each result has an `install` command: `cstate skills pull <slug>`, or `npx skills add <owner/repo> --skill <skill>`.
+- `--json` prints `{"query", "skills", "errors"}`. `install` is `cstate skills pull <slug>`, `npx skills add <owner/repo> --skill <skill>` for a skill from an official maker, or `cstate skills add <owner/repo/skill>` for a skill that is text only and offline. For every other catalogue skill `install` is `null`, because fake skills with malware are listed on skills.sh.
 - When one place fails, the other still answers and the failure goes to stderr. The exit code is 1 only when nothing was found and a place failed.
 - The query is sent to skills.sh. A catalogue skill is third-party text and scripts: read it before you install it.
+
+`cstate skills add <owner/repo/skill>` installs one catalogue skill for Claude Code, or with `--to codex` or `--to agents` in `~/.agents/skills`. It needs git and Node.js 22.20 or later.
+
+- A skill from an official maker installs as with `npx skills add`.
+- Every other skill must be text only and offline: only Markdown, text, CSV and YAML files, no hidden or encoded text, no links, and no commands that download or install something. The command checks the files at one commit and installs that commit, so `npx skills update` does not change them later. If the check fails, it writes nothing, names the reasons and exits 1.
+- The check finds what is written plainly. It cannot tell if the instructions are good, so read the skill first.
 
 `cstate _skills-helper` is internal and hidden from help. The cState Mac app uses it to install, remove, check and update skills with the `skills` package (pinned at 1.11.0). It reads one JSON request on stdin and writes one JSON result. It turns telemetry to skills.sh off unless a request turns it on. Its request shape can change with the app.
 
