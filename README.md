@@ -16,6 +16,8 @@ You can install `cstate-cli` globally using npm:
 npm install -g cstate-cli
 ```
 
+The direct version of the cState app for Mac brings the same command: open **AI → Automation → Runner** and press **Install**.
+
 Or, you can use it directly with `npx`:
 
 ```bash
