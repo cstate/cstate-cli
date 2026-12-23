@@ -2,6 +2,7 @@
 
 ## 2.1.0 — not published yet
 
+- Added `cstate health`: `init`, `check`, `start`, `helper` and `service install|remove`. It watches PHP-FPM workers, Node and Rust apps and Laravel queues on a server, and sends an alert when one is slow, stuck or gone.
 - `cstate skills search` and `cstate_search_skills` give an install command only for skills from official makers on skills.sh, and for skills that are text only and offline. Other catalogue skills have `install: null`. Fake skills with malware are listed there. Each catalogue result has `official` and `textOnly`.
 - `cstate skills add <owner/repo/skill>` installs one catalogue skill. For a maker that is not official, it checks the files at one commit and installs that commit.
 - Added `cstate runner`: `init`, `add`, `check`, `start`, `status`, `try` and `service install|remove`. It lets MonitorBot start agents, package updates, named commands and security tests on your Mac or server. Everything it may do is in one file, `~/.config/cstate/runner.yml`.

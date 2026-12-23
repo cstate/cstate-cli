@@ -13,6 +13,7 @@ import { hookCmd } from '../lib/commands/hook.js';
 import { skillsListCmd, skillsSearchCmd, skillsAddCmd, skillsShowCmd, skillsPullCmd, skillsPushCmd, skillsRmCmd } from '../lib/commands/skills.js';
 import { registerSecurity } from '../lib/commands/security.js';
 import { registerRunner } from '../lib/commands/runner.js';
+import { registerHealth } from '../lib/commands/health.js';
 
 program
 	.name('cstate')
@@ -175,6 +176,8 @@ program.command('_skills-helper', { hidden: true })
 registerSecurity(program, remote);
 // The runner: a program on your computer that does the work MonitorBot asks for. It has its own token.
 registerRunner(program);
+// Health: looks at PHP, Node, Rust and Laravel queues on this server and sends alerts. It has its own key.
+registerHealth(program);
 
 // Passthrough commands keep value-taking flags, argument ordering, and a
 // downstream -- separator. A leading -- belongs to this wrapper and is consumed.

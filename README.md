@@ -340,6 +340,74 @@ How it works:
 - **Timed commands end by themselves.** The runner writes the end down before it starts the command. It ends at its time also when MonitorBot is away or the runner restarts.
 - **Live tests** reach only the hosts under `live_tests`, through the command `cstate-request` with a limit on the number of requests. The runner repeats each request itself. Only then is a finding confirmed. Read the rules of your model provider first: some allow live tests only after they verify you.
 
+## Health: know when PHP, Node or Rust is slow or stuck
+
+`cstate health` is a small program on your Linux server. It looks at your apps every 15 seconds and sends an [alert](https://cstate.app/docs/alerts/) when a problem lasts. It only looks. It does not restart or change anything.
+
+```bash
+cstate health init              # writes /etc/cstate/health.yml with the PHP pools of this server
+cstate health init --key-stdin  # keeps the alert key; without a key, alerts go only to the log
+cstate health check             # looks once and prints the numbers; add --send for a test alert
+cstate health service install   # keeps it at work with systemd (as root)
+```
+
+```yaml
+url: https://cloud.cstate.app     # or your own MonitorBot
+name: web-1
+every: 15
+checks:
+  shop: { php: /etc/php/8.4/fpm/pool.d/www.conf }
+  api: { node: /run/api-health }
+  search: { rust: /run/search-health }
+  shop-jobs: { laravel: /srv/shop/storage/app/queue.json }
+```
+
+| Alert | When | Level |
+| --- | --- | --- |
+| Not running, does not answer, or blocked | 30 seconds | `critical` |
+| Requests wait for a PHP worker | 30 seconds | `time-sensitive` |
+| 80% of the PHP workers are busy (`busy`) | 3 minutes | `normal` |
+| Node or Rust starts late on a request (`lag_ms`, 200) | 30 seconds | `time-sensitive` |
+| Node or Rust is 80% busy (`busy`) | 3 minutes | `normal` |
+| The Node heap is 90% full (`memory`) | 3 minutes | `time-sensitive` |
+| A Laravel job waits for 10 minutes (`wait_minutes`) | 1 minute | `time-sensitive` |
+| The Laravel scheduler does not run | 5 minutes | `time-sensitive` |
+| cState cannot read the numbers | 5 minutes | `normal` |
+
+The word in brackets is the setting for that limit, for example `shop: { php: /etc/…, busy: 90 }`. An alert ends by itself after two quiet minutes.
+
+**PHP.** Turn on the status page of the pool on a socket of its own, then reload PHP-FPM. Do not send this path through nginx. If a file holds more than one pool, add `pool: name`.
+
+```ini
+pm.status_path = /fpm-status
+pm.status_listen = /run/php/www-status.sock
+```
+
+PHP-FPM does not count waiting requests on a file socket. On Linux, cState reads that number with `ss` (package iproute2).
+
+**Node.** Copy the helper into the app and start the app with it. It has no dependencies and needs Node.js 20.
+
+```bash
+cstate health helper node > cstate-health.mjs
+CSTATE_HEALTH=/run/api-health node --import ./cstate-health.mjs server.js
+```
+
+**Rust.** Copy the helper to `src/cstate_health.rs` and call `cstate_health::start()` inside the Tokio runtime. It needs only `tokio`.
+
+```bash
+cstate health helper rust > src/cstate_health.rs
+```
+
+The app must be able to write in its folder. With systemd, `RuntimeDirectory=api-health` makes `/run/api-health`. Use one folder for each app. Many processes of one app can share it.
+
+**Laravel jobs.** Add this line to `routes/console.php`, with the names of your queues. It needs a Laravel version whose `queue:monitor` has `--json`.
+
+```php
+Schedule::command('queue:monitor default,mail --json')->everyMinute()->sendOutputTo(storage_path('app/queue.json'));
+```
+
+An alert holds the name of the server and the check, and numbers. It never holds addresses of pages or data of your visitors. When the whole server is off, this program is off too. Add a web check in MonitorBot for that.
+
 ## Security: findings and scans from MonitorBot
 
 `cstate security` talks to the security module of MonitorBot (see its `docs/security-v7.md`). MonitorBot watches your code repositories. It reports advisories in packages, secrets, known bad code patterns and, with your own AI key, vulnerabilities that a model confirmed. Turn the module on with `MONITORBOT_SECURITY_ENABLED=true`.
