@@ -2,6 +2,7 @@
 
 ## 2.1.0 — not published yet
 
+- Added `cstate care`: certificates, domains, bills, backups and your own dates, sorted by date. `cstate how --write` writes `docs/how-it-runs.md` for a project. Agents read both through the MCP server.
 - Added `cstate night`: `ready`, `start`, `report`, `answer`, `stop`, `resume` and `back`. An agent works while you sleep. It stops at your spend cap or when it goes in circles, and every step has a checkpoint in Git.
 - Added `cstate job <url> -- <command>`. It runs a job and tells its monitor how long it ran, how much it made and its last lines. `--login` only tests a login that the job needs.
 - The runner finds the cause of a failed check, and applies only the change that a person approved.
