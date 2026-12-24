@@ -2,7 +2,7 @@
 
 ## 2.1.0 — not published yet
 
-- The license is now AGPL-3.0, a share-alike license. Versions up to 2.0.0 keep the MIT License.
+- The license is now MPL-2.0. If you pass on a changed version, you share the files that you changed. Versions up to 2.0.0 keep the MIT License.
 - Added `cstate oncall`: who is on call now, the next shifts, open pages and cover requests. `ack` and `resolve` change a page. `cover request`, `accept`, `decline` and `withdraw` handle covers. `decline` and `withdraw` run only when the server reports `capabilities.coverDecline`.
 - Added `--monitorbot` to `cstate monitor`. With it, `list`, `show`, `add`, `edit`, `pause`, `resume`, `run`, `archive` and `uptime` use the monitors of your MonitorBot server. Without it, `cstate monitor` still uses this computer.
 - Added `cstate incident`: `list`, `show`, `create`, `update` and `resolve` through the server. `cstate create` still writes local Hugo files.

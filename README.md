@@ -698,7 +698,9 @@ If you want to contribute code, please fork the repository and submit a pull req
 
 ## License
 
-[GNU Affero General Public License, version 3](LICENSE) (`AGPL-3.0-only`). If you pass on a changed version, you share its source under the same license.
+[Mozilla Public License 2.0](LICENSE) (`MPL-2.0`). If you pass on a changed version, you share the source of the files that you changed. You can combine them with your own code under another license.
+
+This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 Versions up to 2.0.0 were published under the MIT License and keep it.
 
