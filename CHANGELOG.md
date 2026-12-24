@@ -2,6 +2,7 @@
 
 ## 2.1.0 — not published yet
 
+- Added `cstate vendor add github`: your own check next to the status page of a vendor. `vendor draft` writes the post, `vendor export` gives the outages of a month as CSV.
 - Added `cstate quiet shop --for 30m -- ./update.sh`. No alerts and no posts while you work. It ends with the command, and says what is still down.
 - `cstate incident create` and `update` take `--broken`, `--works`, `--workaround`, `--next-update`, `--started` and `--impact "API=down"`.
 - Added `cstate care`: certificates, domains, bills, backups and your own dates, sorted by date. `cstate how --write` writes `docs/how-it-runs.md` for a project. Agents read both through the MCP server.
