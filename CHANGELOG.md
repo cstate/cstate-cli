@@ -2,6 +2,8 @@
 
 ## 2.1.0 — not published yet
 
+- Added `cstate quiet shop --for 30m -- ./update.sh`. No alerts and no posts while you work. It ends with the command, and says what is still down.
+- `cstate incident create` and `update` take `--broken`, `--works`, `--workaround`, `--next-update`, `--started` and `--impact "API=down"`.
 - Added `cstate care`: certificates, domains, bills, backups and your own dates, sorted by date. `cstate how --write` writes `docs/how-it-runs.md` for a project. Agents read both through the MCP server.
 - Added `cstate night`: `ready`, `start`, `report`, `answer`, `stop`, `resume` and `back`. An agent works while you sleep. It stops at your spend cap or when it goes in circles, and every step has a checkpoint in Git.
 - Added `cstate job <url> -- <command>`. It runs a job and tells its monitor how long it ran, how much it made and its last lines. `--login` only tests a login that the job needs.

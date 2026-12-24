@@ -21,6 +21,7 @@ import { registerAlerts } from '../lib/commands/alerts.js';
 import { registerJob } from '../lib/commands/job.js';
 import { registerNight } from '../lib/commands/night.js';
 import { registerCare } from '../lib/commands/care.js';
+import { registerQuiet } from '../lib/commands/quiet.js';
 
 program
 	.name('cstate')
@@ -212,6 +213,7 @@ registerJob(program);
 registerNight(program);
 // What the software needs from its owner, and how each project runs.
 registerCare(program);
+registerQuiet(program);
 
 // Passthrough commands keep value-taking flags, argument ordering, and a
 // downstream -- separator. A leading -- belongs to this wrapper and is consumed.
