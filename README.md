@@ -698,6 +698,8 @@ If you want to contribute code, please fork the repository and submit a pull req
 
 ## License
 
-MIT
+[GNU Affero General Public License, version 3](LICENSE) (`AGPL-3.0-only`). If you pass on a changed version, you share its source under the same license.
+
+Versions up to 2.0.0 were published under the MIT License and keep it.
 
 (C) Mantas Vilčinskas
