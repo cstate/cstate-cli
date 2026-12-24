@@ -8,13 +8,16 @@ import createInputCmd from '../lib/commands/create-input.js';
 import draftCmd from '../lib/commands/draft.js';
 import devCmd from '../lib/commands/dev.js';
 import * as hugo from '../lib/hugo.js';
-import { askCmd, asksCmd, answerCmd, pageCmd, statusCmd } from '../lib/commands/agent.js';
+import { askCmd, asksCmd, answerCmd, askAnswerCmd, pageCmd, statusCmd } from '../lib/commands/agent.js';
 import { hookCmd } from '../lib/commands/hook.js';
 import { skillsListCmd, skillsSearchCmd, skillsAddCmd, skillsShowCmd, skillsPullCmd, skillsPushCmd, skillsRmCmd } from '../lib/commands/skills.js';
 import { registerSecurity } from '../lib/commands/security.js';
 import { registerRunner } from '../lib/commands/runner.js';
 import { registerHealth } from '../lib/commands/health.js';
 import { registerMonitor } from '../lib/commands/monitor.js';
+import { registerOncall } from '../lib/commands/oncall.js';
+import { registerIncident } from '../lib/commands/incident.js';
+import { registerAlerts } from '../lib/commands/alerts.js';
 
 program
 	.name('cstate')
@@ -52,17 +55,20 @@ program.command('audiences')
  .option('--theme-root <directory>', 'Use a local cState theme checkout')
  .action(audienceBuild);
 
-// Monitors that run on this computer or on a server of this person.
-registerMonitor(program);
-
 // Agent paging: an agent asks a human through MonitorBot and waits for the answer.
 // Connection: --url/--token, or the environment variables CSTATE_URL and CSTATE_TOKEN.
 const remote = command => command
 	.option('--url <url>', 'MonitorBot address (default: CSTATE_URL)')
 	.option('--token <token>', 'MonitorBot token (default: CSTATE_TOKEN)');
 
-remote(program.command('ask'))
-	.description('Ask a human for approval; with --wait exit 0 approved, 2 denied, 3 expired or no answer')
+// Monitors that run on this computer, or with --monitorbot the monitors of the cState Monitor server.
+registerMonitor(program, remote);
+
+// Positional options: `cstate ask answer ... --json` gives --json to answer, not to ask.
+const ask = remote(program.command('ask'))
+	.enablePositionalOptions()
+	.helpCommand(false)
+	.description('Ask a human for approval; with --wait exit 0 approved, 2 denied, 3 expired or no answer. cstate ask answer answers one')
 	.argument('[title]', 'What you want to do, up to 200 characters')
 	.option('--detail <text>', 'The exact command or reason, up to 4000 characters')
 	.option('--agent <name>', 'Who asks', process.env.CSTATE_AGENT || 'cstate-cli')
@@ -76,6 +82,16 @@ remote(program.command('ask'))
 		if (!title) throw new Error('Give the ask a title, for example: cstate ask "Push to main" --wait');
 		return askCmd(title, options);
 	});
+
+remote(ask.command('answer'))
+	.description('Approve or deny an ask, with a note for the agent (needs a responder token)')
+	.argument('<id>', 'Ask id')
+	.option('--approve', 'Approve')
+	.option('--deny', 'Deny')
+	.option('--note <text>', 'Note for the agent, up to 1000 characters')
+	.option('--json', 'Print JSON')
+	// --url, --token or --json given before the word answer belong to ask; they count here too.
+	.action((id, options, command) => askAnswerCmd(id, { ...command.parent.opts(), ...options }));
 
 remote(program.command('asks'))
 	.description('List pending asks')
@@ -116,6 +132,11 @@ remote(program.command('hook'))
 	.option('--wait <seconds>', 'How long to wait before the normal prompt takes over (default 300)')
 	.option('--agent <name>', 'Agent name shown to the human', 'Claude Code')
 	.action(hookCmd);
+
+// On call, incidents and person alerts on the cState Monitor server. Same connection options as above.
+registerOncall(program, remote);
+registerIncident(program, remote);
+registerAlerts(program, remote);
 
 // Agent skills: runbooks (a folder with SKILL.md) that the MonitorBot server holds for its environment.
 const skills = program.command('skills')
@@ -208,6 +229,8 @@ program.on('--help', () => {
 	console.log('  $ cstate serve        # Run hugo serve');
 	console.log('  $ cstate build        # Build with Hugo');
 	console.log('  $ cstate build -w     # Build with Hugo with watch flag');
+	console.log('  $ cstate oncall       # Who is on call now, open pages and cover requests');
+	console.log('  $ cstate monitor --monitorbot list   # The monitors of your cState Monitor server');
 	console.log('  $ cstate security status   # Open findings, last scan and spend from MonitorBot');
 });
 

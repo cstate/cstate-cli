@@ -154,12 +154,15 @@ With `--wait`, the ask expires on the server after the wait time, so a late answ
 
 ```sh
 cstate asks [--all] [--json]                     # pending asks; an agent token sees only its own
-cstate answer <id> approve|deny [--note <text>]  # for humans and tests; needs a responder token
+cstate ask answer <id> --approve|--deny [--note <text>]  # for humans; needs a responder token
+cstate answer <id> approve|deny [--note <text>]  # the older form of the same answer
 cstate page "Checkout API is down" [--detail <text>] [--agent <name>] [--json]
 cstate status [--json]
 ```
 
 `cstate page` pages the person on call through MonitorBot's on-call routes. `cstate status` prints the mode (live or dry run), the last monitor run and failed checks.
+
+The note of an answer is 1 to 1000 characters. The agent gets it with the decision. An ask with the title `answer` must use `cstate ask --wait answer`, because `cstate ask answer` answers an ask.
 
 ### `cstate skills`
 
@@ -274,6 +277,70 @@ npx skills add cstate/cstate-ai-skills --skill cstate-ask-approval --skill cstat
 Add `-g` for all projects and `-a claude-code` (or `codex`, `cursor`) for one agent. Each skill carries the rule that a denial is final: the agent does not retry or work around it.
 
 The `skills/` folder of this repository holds only a README that points there. It is removed in the next release.
+
+## Your cState Monitor server: on call, monitors, incidents and alerts
+
+These commands do on your MonitorBot server what the apps and the web do. They use the same `CSTATE_URL` and `CSTATE_TOKEN`, or `--url` and `--token`. Every command has `--json`, which prints the server JSON unchanged. Times are in your time zone.
+
+### `cstate oncall`
+
+```sh
+cstate oncall                                    # who is on call now, the next shifts, open pages and cover requests
+cstate oncall ack <page> [--member <id>]         # the repeats and escalation stop
+cstate oncall resolve <page>
+cstate oncall cover request --member bob --start 2026-12-27T08:00 --end 2026-12-27T20:00 [--schedule <id>] [--by <id>]
+cstate oncall cover accept <cover>
+cstate oncall cover decline <cover>
+cstate oncall cover withdraw <cover>             # your own request
+```
+
+A token of a person knows its on-call member. An owner token without a member names one with `--member` (ack) or `--by` (cover request). `--schedule` can stay out when the server has one schedule. Pages, covers and acknowledgements need a responder token.
+
+`decline` and `withdraw` need a newer server. The command reads `capabilities.coverDecline` from `/v1/status` first. An older server gets a plain message and exit code 1, and nothing changes.
+
+### `cstate monitor --monitorbot`
+
+`cstate monitor` uses the monitors on this computer. Add `--monitorbot` anywhere before `--`, and the same command uses the monitors of your MonitorBot server:
+
+```sh
+cstate monitor --monitorbot list
+cstate monitor --monitorbot show <id>
+cstate monitor --monitorbot add https://example.com [--name <name>] [--every <seconds>] [--contains <text>] [--paused]
+cstate monitor --monitorbot add db.example.com:5432            # tcp, from the address
+cstate monitor --monitorbot add --type heartbeat --name "Nightly backup" --every 86400
+cstate monitor --monitorbot add --input monitors.json          # one monitor, a list, or {"monitors": [...]}
+cstate monitor --monitorbot edit <id> [new address] [--name] [--every] [--contains] [--input changes.json]
+cstate monitor --monitorbot pause|resume|run|archive <id>
+cstate monitor --monitorbot uptime <id> [--days 7]
+```
+
+- The address tells the type, as on this computer: a URL is `http`, `host:port` is `tcp`, no address is `heartbeat`. `--type` is one of `http`, `api`, `tcp`, `udp`, `ping`, `dns`, `ssl` and `heartbeat`. The id comes from the name; `--id` sets another.
+- A new heartbeat gets a random secret. With a control token the command prints the signal address; without one, the Console shows it.
+- `pause` and `resume` work as in the apps: `resume` also starts a monitor that was added paused.
+- `archive` keeps the history and the incidents. The Console restores an archived monitor.
+- Adding and changing monitors needs the monitors scope.
+
+### `cstate incident`
+
+```sh
+cstate incident [--all]                          # open incidents; --all adds resolved ones
+cstate incident show <id>
+cstate incident create "Login fails" [--severity notice|disrupted|down] [--affected "API, Website"] [--body <text>] [--summary <text>] [--pin]
+cstate incident update <id> "A fix is out." [--severity <level>] [--title <title>] [--affected <systems>]
+cstate incident resolve <id> ["All good now."]
+```
+
+The server writes the post on the status page. `cstate create` still writes a Hugo file in this folder. An update adds a paragraph at the end of the post, as on the web. Each write sends its own `Idempotency-Key`, and `update` and `resolve` send the revision they read in `If-Match`. When someone changed the incident in between, the command stops and asks you to run it again. A server in dry run saves nothing, so `update` and `resolve` find only incidents of a live server. Writes need the write scope.
+
+### `cstate alerts`
+
+```sh
+cstate alerts [--all]                            # open and acknowledged alerts; --all adds the ones that are done
+cstate alerts ack <id>                           # the repeats and alarms stop; needs a responder token
+cstate alerts done <id>                          # it leaves every inbox
+```
+
+Scripts send these alerts, for example `cstate health`.
 
 ## Runner: let MonitorBot do the work on your computer
 

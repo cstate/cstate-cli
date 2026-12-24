@@ -2,6 +2,11 @@
 
 ## 2.1.0 — not published yet
 
+- Added `cstate oncall`: who is on call now, the next shifts, open pages and cover requests. `ack` and `resolve` change a page. `cover request`, `accept`, `decline` and `withdraw` handle covers. `decline` and `withdraw` run only when the server reports `capabilities.coverDecline`.
+- Added `--monitorbot` to `cstate monitor`. With it, `list`, `show`, `add`, `edit`, `pause`, `resume`, `run`, `archive` and `uptime` use the monitors of your MonitorBot server. Without it, `cstate monitor` still uses this computer.
+- Added `cstate incident`: `list`, `show`, `create`, `update` and `resolve` through the server. `cstate create` still writes local Hugo files.
+- Added `cstate alerts`: list, `ack` and `done` for the alerts in the cState inbox of your team.
+- Added `cstate ask answer <id> --approve|--deny --note <text>`. `cstate answer` stays. A note is now checked: 1 to 1000 characters. The answer prints the note.
 - Added `cstate monitor`, `cstate locations` and `cstate join`. They watch websites, ports and jobs from this computer or a server, with the same monitors as the Mac app. `cstate monitor backup` chooses the computers that take over.
 - Added `cstate health`: `init`, `check`, `start`, `helper` and `service install|remove`. It watches PHP-FPM workers, Node and Rust apps and Laravel queues on a server, and sends an alert when one is slow, stuck or gone.
 - `cstate skills search` and `cstate_search_skills` give an install command only for skills from official makers on skills.sh, and for skills that are text only and offline. Other catalogue skills have `install: null`. Fake skills with malware are listed there. Each catalogue result has `official` and `textOnly`.
