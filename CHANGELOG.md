@@ -2,6 +2,8 @@
 
 ## 2.1.0 — not published yet
 
+- Added `cstate job <url> -- <command>`. It runs a job and tells its monitor how long it ran, how much it made and its last lines. `--login` only tests a login that the job needs.
+- The runner finds the cause of a failed check, and applies only the change that a person approved.
 - The license is now MPL-2.0. If you pass on a changed version, you share the files that you changed. Versions up to 2.0.0 keep the MIT License.
 - Added `cstate runner add-server <name> [ssh]`. It looks at a server over SSH once, then adds it to the runner, which looks again every 15 minutes. It changes nothing on the server.
 - `cstate runner service install` works while an older runner still stops, and the service keeps `CSTATE_RUNNER_HOME` and `CSTATE_RUNNER_CACHE`.

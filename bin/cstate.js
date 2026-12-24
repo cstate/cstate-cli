@@ -18,6 +18,7 @@ import { registerMonitor } from '../lib/commands/monitor.js';
 import { registerOncall } from '../lib/commands/oncall.js';
 import { registerIncident } from '../lib/commands/incident.js';
 import { registerAlerts } from '../lib/commands/alerts.js';
+import { registerJob } from '../lib/commands/job.js';
 
 program
 	.name('cstate')
@@ -203,6 +204,8 @@ registerSecurity(program, remote);
 registerRunner(program);
 // Health: looks at PHP, Node, Rust and Laravel queues on this server and sends alerts. It has its own key.
 registerHealth(program);
+// Jobs: runs a command and tells its monitor what came out.
+registerJob(program);
 
 // Passthrough commands keep value-taking flags, argument ordering, and a
 // downstream -- separator. A leading -- belongs to this wrapper and is consumed.
