@@ -19,6 +19,7 @@ import { registerOncall } from '../lib/commands/oncall.js';
 import { registerIncident } from '../lib/commands/incident.js';
 import { registerAlerts } from '../lib/commands/alerts.js';
 import { registerJob } from '../lib/commands/job.js';
+import { registerNight } from '../lib/commands/night.js';
 
 program
 	.name('cstate')
@@ -206,6 +207,8 @@ registerRunner(program);
 registerHealth(program);
 // Jobs: runs a command and tells its monitor what came out.
 registerJob(program);
+// The night: an agent works alone, with a spend cap, tests and checkpoints.
+registerNight(program);
 
 // Passthrough commands keep value-taking flags, argument ordering, and a
 // downstream -- separator. A leading -- belongs to this wrapper and is consumed.
