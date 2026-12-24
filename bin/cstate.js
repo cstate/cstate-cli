@@ -14,6 +14,7 @@ import { skillsListCmd, skillsSearchCmd, skillsAddCmd, skillsShowCmd, skillsPull
 import { registerSecurity } from '../lib/commands/security.js';
 import { registerRunner } from '../lib/commands/runner.js';
 import { registerHealth } from '../lib/commands/health.js';
+import { registerMonitor } from '../lib/commands/monitor.js';
 
 program
 	.name('cstate')
@@ -50,6 +51,9 @@ program.command('audiences')
  .option('--site <directory>', 'Source site directory')
  .option('--theme-root <directory>', 'Use a local cState theme checkout')
  .action(audienceBuild);
+
+// Monitors that run on this computer or on a server of this person.
+registerMonitor(program);
 
 // Agent paging: an agent asks a human through MonitorBot and waits for the answer.
 // Connection: --url/--token, or the environment variables CSTATE_URL and CSTATE_TOKEN.
