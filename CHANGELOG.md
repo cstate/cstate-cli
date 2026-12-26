@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.1.0 — not published yet
+## 2.1.0 — 2026-12-26
 
 - Added `cstate vendor add github`: your own check next to the status page of a vendor. `vendor draft` writes the post, `vendor export` gives the outages of a month as CSV.
 - Added `cstate quiet shop --for 30m -- ./update.sh`. No alerts and no posts while you work. It ends with the command, and says what is still down.
