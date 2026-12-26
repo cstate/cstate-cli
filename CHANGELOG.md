@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.1 — 2026-12-26
+
+- Fixed: the runner no longer reports files in temporary folders that nobody can run. With MonitorBot 1.1.0 they caused false alerts about new programs.
+
 ## 2.1.0 — 2026-12-26
 
 - Added `cstate vendor add github`: your own check next to the status page of a vendor. `vendor draft` writes the post, `vendor export` gives the outages of a month as CSV.
