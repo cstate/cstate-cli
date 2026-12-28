@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.2.0 — 2026-12-28
 
 - Added `cstate connect` and `cstate disconnect`: they add cState to Claude Code, Codex, OpenCode, Claude or Cursor, and take it away. Each app gets its own access, and `--dry-run` shows the change first.
 - `cstate mcp` works with the monitors on this computer and has 30 tools. A server adds six for Security. It also reads your prompts, changes monitors and prepares posts. A post waits until you approve it. The names of the 15 earlier tools stay the same.
