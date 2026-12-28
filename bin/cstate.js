@@ -15,6 +15,7 @@ import { registerSecurity } from '../lib/commands/security.js';
 import { registerRunner } from '../lib/commands/runner.js';
 import { registerHealth } from '../lib/commands/health.js';
 import { registerMonitor } from '../lib/commands/monitor.js';
+import { registerConnect } from '../lib/commands/connect.js';
 import { registerOncall } from '../lib/commands/oncall.js';
 import { registerIncident } from '../lib/commands/incident.js';
 import { registerAlerts } from '../lib/commands/alerts.js';
@@ -126,7 +127,8 @@ remote(program.command('status'))
 	.action(statusCmd);
 
 remote(program.command('mcp'))
-	.description('Run a stdio MCP server with thirteen tools: seven for approvals, paging, status and skills, and six cstate_security_* tools for findings and scans')
+	.description('Run the MCP server of cState on stdio. It finds the monitors of this computer by itself. See cstate connect --help')
+	.option('--only <groups>', 'Only these groups of tools: status, people, library, monitors, posts, project, security')
 	.option('--agent <name>', 'Agent name shown to the human (default: the MCP client name)')
 	.action(async options => (await import('../lib/commands/mcp.js')).mcpCmd(options));
 
@@ -140,6 +142,7 @@ remote(program.command('hook'))
 
 // On call, incidents and person alerts on the cState Monitor server. Same connection options as above.
 registerOncall(program, remote);
+registerConnect(program);
 registerIncident(program, remote);
 registerAlerts(program, remote);
 

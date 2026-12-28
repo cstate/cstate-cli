@@ -215,9 +215,33 @@ skills.sh  supabase/agent-skills/supabase-postgres-best-practices  supabase-post
 
 `cstate _skills-helper` is internal and hidden from help. The cState Mac app uses it to install, remove, check and update skills with the `skills` package (pinned at 1.11.0). It reads one JSON request on stdin and writes one JSON result. It turns telemetry to skills.sh off unless a request turns it on. Its request shape can change with the app.
 
+### `cstate connect`
+
+```sh
+cstate connect                        # the AI apps on this computer, and which ones are connected
+cstate connect claude-code --dry-run  # shows the change, does nothing
+cstate connect claude-code            # claude-code, codex, opencode, claude or cursor
+cstate disconnect claude-code
+```
+
+`connect` adds `cstate mcp` to the settings of the app. The settings hold only the name of the app, never a token. The cState engine on this computer gives each app its own access. `disconnect` removes the entry and ends that access at once. If the app has another server with the name `cstate`, add `--replace`.
+
 ### `cstate mcp`
 
-A stdio [MCP](https://modelcontextprotocol.io) server with thirteen tools. Seven are for approvals, paging, status and skills; six are `cstate_security_*` tools (see [Security](#security-findings-and-scans-from-monitorbot)). The first seven: `cstate_ask_approval` (creates an ask, waits, returns `decision`, `note`, `answeredBy`), `cstate_page_oncall`, `cstate_status`, `cstate_list_asks`, `cstate_list_skills` (the skills of the server), `cstate_get_skill` (returns `SKILL.md` and the other files of one skill as text, so an agent can load a runbook at run time) and `cstate_search_skills` (the same search as `cstate skills search`, read-only). For Claude Code, add it to `.mcp.json`:
+A stdio [MCP](https://modelcontextprotocol.io) server. It works with the cState engine on this computer and then has 30 tools. With `CSTATE_URL` and `CSTATE_TOKEN` it works with a MonitorBot server and adds the six Security tools. A tool that the server cannot do says so.
+
+| Group | Tools |
+| --- | --- |
+| People | `cstate_ask_approval`, `cstate_ask_status`, `cstate_list_asks`, `cstate_page_oncall`, `cstate_alert_me` |
+| Status | `cstate_status`, `cstate_monitors_list`, `cstate_monitor_get`, `cstate_incidents_list`, `cstate_incident_get`, `cstate_oncall_now`, `cstate_vendors_list`, `cstate_care`, `cstate_how_it_runs` |
+| Monitors | `cstate_monitor_add`, `cstate_monitor_update`, `cstate_monitor_pause`, `cstate_monitor_resume`, `cstate_monitor_run`, `cstate_quiet_start`, `cstate_quiet_end` |
+| Posts | `cstate_incident_preview`, `cstate_incident_propose`, `cstate_incident_update_propose` |
+| Library | `cstate_prompts_search`, `cstate_prompt_get`, `cstate_prompt_save`, `cstate_list_skills`, `cstate_get_skill`, `cstate_search_skills` |
+| Security | Six `cstate_security_*` tools, see [Security](#security-findings-and-scans-from-monitorbot) |
+
+Your prompts are also there as MCP prompts. The two `propose` tools publish nothing: the post waits until a person approves it in cState.
+
+For a MonitorBot server, add it to `.mcp.json` of Claude Code:
 
 ```json
 {
@@ -405,6 +429,7 @@ How it works:
 - **The next agent takes over.** The first agent in the file does the work. When it fails or goes quiet for 4 minutes (Codex 8, a local model 15), the next one starts from a clean copy. Work of a local model never moves to a model in the cloud.
 - **The careful way wins.** The runner pushes only when every check passed. It opens a pull request when no check is set, when a check failed before the change too, or when an agent changed a test. A change to a build file such as `.github/workflows` is only shown. A change that holds a key or a token does not leave the computer.
 - **Timed commands end by themselves.** The runner writes the end down before it starts the command. It ends at its time also when MonitorBot is away or the runner restarts.
+- **An agent in a window** opens on this Mac only when the file allows it: `open: true` for a repository (it opens in that repository's `folder`), or `open: true` at the top for a server or a host. An admin approves each one, because the agent works in your own folder and its task holds text from scanners.
 - **Live tests** reach only the hosts under `live_tests`, through the command `cstate-request` with a limit on the number of requests. The runner repeats each request itself. Only then is a finding confirmed. Read the rules of your model provider first: some allow live tests only after they verify you.
 
 ## Health: know when PHP, Node or Rust is slow or stuck
@@ -636,7 +661,7 @@ To bring in SARIF from another scanner, run `cstate security sarif import api re
 
 ### Security tools for MCP
 
-`cstate mcp` adds six tools. They use the same token. The scope rules above apply.
+Six tools of `cstate mcp` are for security. They use the same token. The scope rules above apply.
 
 | Tool | Use |
 | --- | --- |

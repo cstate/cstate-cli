@@ -5,9 +5,12 @@ import os from 'node:os';
 import { once } from 'node:events';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { catalog } from '../lib/commands/mcp.js';
 
 const command = fileURLToPath(new URL('../bin/cstate.js', import.meta.url));
 const token = 'fake-agent-token-'.repeat(3);
+// Without an address the command looks for the monitors of this computer. A test must not find the real ones.
+const nowhere = { CSTATE_MONITOR_DATA: '/nonexistent/cstate' };
 
 // A tiny stand-in for MonitorBot: asks with long-poll, pages and status. `script` decides how an ask ends.
 async function fakeServer(t, script = () => ({ after: 100, state: 'approved', note: 'ok' })) {
@@ -46,7 +49,7 @@ async function fakeServer(t, script = () => ({ after: 100, state: 'approved', no
 }
 function run(args, { url, input, env = {} } = {}) {
 	return new Promise(resolve => {
-		const child = spawn(process.execPath, [command, ...args], { env: { ...process.env, CSTATE_URL: url, CSTATE_TOKEN: token, CSTATE_AGENT: '', ...env } });
+		const child = spawn(process.execPath, [command, ...args], { env: { ...process.env, ...nowhere, CSTATE_URL: url, CSTATE_TOKEN: token, CSTATE_AGENT: '', ...env } });
 		let stdout = '', stderr = '';
 		child.stdout.on('data', chunk => { stdout += chunk; }); child.stderr.on('data', chunk => { stderr += chunk; });
 		child.on('close', status => resolve({ status, stdout, stderr }));
@@ -122,7 +125,7 @@ test('claude-code hook maps the permission request to allow or deny and falls th
 	assert.deepEqual(JSON.parse(allowed.stdout), { hookSpecificOutput: { hookEventName: 'PermissionRequest', decision: { behavior: 'allow' } } });
 	const posted = fake.requests[0].body;
 	assert.deepEqual([posted.title, posted.agent, posted.device, posted.kind, posted.expiresIn], ['Bash: git push origin main # approve', 'Claude Code', os.hostname(), 'approval', 300]);
-	assert.match(posted.detail, /^cwd: \/home\/user\/project\n\{\n {2}"command": "git push origin main # approve"/);
+	assert.equal(posted.detail, 'cwd: /home/user/project\ngit push origin main # approve');
 	const denied = await run(['hook', 'claude-code'], { ...fake, input: stdin('git push --force # deny') });
 	assert.equal(denied.status, 0);
 	assert.deepEqual(JSON.parse(denied.stdout), { hookSpecificOutput: { hookEventName: 'PermissionRequest', decision: { behavior: 'deny',
@@ -154,9 +157,9 @@ test('claude-code hook maps the permission request to allow or deny and falls th
 	assert.equal(other.stdout, ''); assert.equal(fake.asks.size, before + 1);
 	assert.equal((await run(['hook', 'claude-code', '--match', '('], { ...fake, input: stdin('x') })).status, 1);
 });
-test('mcp lists fifteen tools over stdio and returns the human decision', async t => {
+test('mcp lists the tools of the catalog over stdio and returns the human decision', async t => {
 	const fake = await fakeServer(t, body => ({ after: 100, state: body.title === 'Drop table' ? 'denied' : 'approved', note: 'checked' }));
-	const child = spawn(process.execPath, [command, 'mcp'], { env: { ...process.env, CSTATE_URL: fake.url, CSTATE_TOKEN: token, CSTATE_AGENT: '' } });
+	const child = spawn(process.execPath, [command, 'mcp'], { env: { ...process.env, ...nowhere, CSTATE_URL: fake.url, CSTATE_TOKEN: token, CSTATE_AGENT: '' } });
 	t.after(() => child.kill());
 	const pending = new Map(); let buffer = '';
 	child.stdout.on('data', chunk => { buffer += chunk; let index; while ((index = buffer.indexOf('\n')) >= 0) { const message = JSON.parse(buffer.slice(0, index)); buffer = buffer.slice(index + 1); pending.get(message.id)?.(message); } });
@@ -165,10 +168,11 @@ test('mcp lists fifteen tools over stdio and returns the human decision', async 
 	assert.equal(init.result.serverInfo.name, 'cstate');
 	child.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
 	const tools = (await call('tools/list', {})).result.tools;
-	assert.deepEqual(tools.map(tool => tool.name), ['cstate_ask_approval', 'cstate_page_oncall', 'cstate_status', 'cstate_care', 'cstate_how_it_runs', 'cstate_list_asks', 'cstate_list_skills', 'cstate_get_skill', 'cstate_search_skills',
-		'cstate_security_status', 'cstate_security_findings', 'cstate_security_finding', 'cstate_security_scan_start', 'cstate_security_finding_dismiss', 'cstate_security_finding_fix_diff']);
-	assert.deepEqual(tools[0].inputSchema.required, ['title']);
-	assert.match(tools[0].description, /BEFORE any destructive, irreversible or production action/); assert.match(tools[0].description, /denial is final/);
+	assert.deepEqual(tools.map(tool => tool.name), catalog.tools.filter(tool => tool.doors.includes('local')).map(tool => tool.name));
+	for (const tool of tools) { assert.ok(tool.annotations.title && ['readOnlyHint', 'destructiveHint', 'openWorldHint'].every(hint => typeof tool.annotations[hint] === 'boolean'), tool.name); assert.ok(tool.name.length <= 64); }
+	assert.deepEqual(tools.find(tool => tool.name === 'cstate_ask_approval').inputSchema.required, ['title']);
+	// A description says what a tool does. The advice for the agent is in the instructions of the server.
+	assert.match(init.result.instructions, /ask with cstate_ask_approval/);
 	const result = async (name, args) => { const response = await call('tools/call', { name, arguments: args }); return { ...response.result, data: response.result.isError ? null : JSON.parse(response.result.content[0].text) }; };
 	const approved = await result('cstate_ask_approval', { title: 'Push to main', detail: 'git push', wait_seconds: 30 });
 	assert.deepEqual([approved.data.decision, approved.data.note, approved.data.answeredBy], ['approved', 'checked', 'Riley']);
