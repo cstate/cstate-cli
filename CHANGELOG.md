@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- The server script also reads the state of services, Supervisor and its programs, three PHP settings and the size of memory and swap. MonitorBot makes alerts from them.
+- `cstate security servers` shows what should run and does not.
+- The list of findings names the server, host or supplier of a finding.
+- `cstate security findings snooze` takes `--hours`, a date with a time in `--until`, and `--until-fixed`. An older MonitorBot refuses `--until-fixed`.
+- `cstate mcp` has the new tool `cstate_security_finding_snooze`.
+
 ## 2.2.0 — 2026-12-28
 
 - Added `cstate connect` and `cstate disconnect`: they add cState to Claude Code, Codex, OpenCode, Claude or Cursor, and take it away. Each app gets its own access, and `--dry-run` shows the change first.

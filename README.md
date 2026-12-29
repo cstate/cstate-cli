@@ -228,7 +228,7 @@ cstate disconnect claude-code
 
 ### `cstate mcp`
 
-A stdio [MCP](https://modelcontextprotocol.io) server. It works with the cState engine on this computer and then has 30 tools. With `CSTATE_URL` and `CSTATE_TOKEN` it works with a MonitorBot server and adds the six Security tools. A tool that the server cannot do says so.
+A stdio [MCP](https://modelcontextprotocol.io) server. It works with the cState engine on this computer and then has 30 tools. With `CSTATE_URL` and `CSTATE_TOKEN` it works with a MonitorBot server and adds the seven Security tools. A tool that the server cannot do says so.
 
 | Group | Tools |
 | --- | --- |
@@ -237,7 +237,7 @@ A stdio [MCP](https://modelcontextprotocol.io) server. It works with the cState 
 | Monitors | `cstate_monitor_add`, `cstate_monitor_update`, `cstate_monitor_pause`, `cstate_monitor_resume`, `cstate_monitor_run`, `cstate_quiet_start`, `cstate_quiet_end` |
 | Posts | `cstate_incident_preview`, `cstate_incident_propose`, `cstate_incident_update_propose` |
 | Library | `cstate_prompts_search`, `cstate_prompt_get`, `cstate_prompt_save`, `cstate_list_skills`, `cstate_get_skill`, `cstate_search_skills` |
-| Security | Six `cstate_security_*` tools, see [Security](#security-findings-and-scans-from-monitorbot) |
+| Security | Seven `cstate_security_*` tools, see [Security](#security-findings-and-scans-from-monitorbot) |
 
 Your prompts are also there as MCP prompts. The two `propose` tools publish nothing: the post waits until a person approves it in cState.
 
@@ -529,7 +529,9 @@ cstate security findings fix fnd-1a2b3c | git apply
 | `repos`, `repos add <url>`, `repos edit <repo>`, `repos delete <repo>` | Manage repositories. A `<repo>` is the id or the name |
 | `scan <repo>`, `scans`, `scan show <id>`, `scan stop <id>` | Start, list, read and stop scans |
 | `findings`, `findings show <id>` | List and read findings |
-| `findings dismiss <id> --reason ...`, `snooze <id> --until DATE\|--days N`, `reopen <id>` | Change the state of a finding |
+| `findings dismiss <id> --reason ...` | Quiet for good, also when the problem comes back |
+| `findings snooze <id> --hours N\|--days N\|--until DATE\|--until-fixed` | Quiet for a time, or until the problem is fixed |
+| `findings reopen <id>` | Open a dismissed or snoozed finding again |
 | `findings fix <id>`, `findings agent <id>`, `findings fix-pr <id>` | Fix diff, hand-off prompt for a coding agent, fix pull request |
 | `deps [--repo] [--updates]` | Advisories in risk order with reachability, KEV and EPSS marks, then updates |
 | `providers`, `providers add <kind>`, `providers test <id>`, `providers delete <id>` | AI providers (your own key) |
@@ -581,6 +583,7 @@ cstate security findings --repo api --severity high --reachability used
 cstate security findings --state all --kind secret --all --json
 cstate security findings dismiss fnd-1a2b3c --reason "test fixture, not deployed"
 cstate security findings snooze fnd-1a2b3c --days 14
+cstate security findings snooze fnd-1a2b3c --until-fixed
 ```
 
 Filters: `--repo`, `--severity`, `--kind advisory|secret|pattern|ai|import`, `--state open|fixed|dismissed|snoozed|all` (default `open`), `--verdict confirmed|plausible`, `--reachability used|not_used|unknown`. A `plausible` finding shows as `unconfirmed`: a model suspected it but could not confirm it.
@@ -661,7 +664,7 @@ To bring in SARIF from another scanner, run `cstate security sarif import api re
 
 ### Security tools for MCP
 
-Six tools of `cstate mcp` are for security. They use the same token. The scope rules above apply.
+Seven tools of `cstate mcp` are for security. They use the same token. The scope rules above apply.
 
 | Tool | Use |
 | --- | --- |
@@ -669,7 +672,8 @@ Six tools of `cstate mcp` are for security. They use the same token. The scope r
 | `cstate_security_findings` | List findings with filters and a cursor. Read-only |
 | `cstate_security_finding` | One finding with excerpt, trace, reachability and history. Read-only |
 | `cstate_security_scan_start` | Start a scan. Default kind `advisory` (no AI). Optional `wait_seconds` |
-| `cstate_security_finding_dismiss` | Dismiss with a reason. Only when the user says so |
+| `cstate_security_finding_dismiss` | Dismiss for good, with a reason. Only when the user says so |
+| `cstate_security_finding_snooze` | Quiet for a number of `hours`, or `until_fixed`. Only when the user says so |
 | `cstate_security_finding_fix_diff` | A suggested diff as text. Costs a little on your AI key. Changes nothing |
 
 The Claude Code hook (`cstate hook claude-code`) is unchanged: it asks a person about tool calls and has no security event.
