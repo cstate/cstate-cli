@@ -10,7 +10,7 @@ The `skills` dependency needs Node.js 22.20 or later. Only the internal skills h
 
 ## Installation
 
-You can install `cstate-cli` globally using npm:
+The Mac app and the cState Monitor installer for Linux include this command. You can also install `cstate-cli` globally using npm:
 
 ```bash
 npm install -g cstate-cli
@@ -222,9 +222,10 @@ cstate connect                        # the AI apps on this computer, and which 
 cstate connect claude-code --dry-run  # shows the change, does nothing
 cstate connect claude-code            # claude-code, codex, opencode, claude or cursor
 cstate disconnect claude-code
+cstate disconnect "Fixer 1"           # an agent that you named with --agent
 ```
 
-`connect` adds `cstate mcp` to the settings of the app. The settings hold only the name of the app, never a token. The cState engine on this computer gives each app its own access. `disconnect` removes the entry and ends that access at once. If the app has another server with the name `cstate`, add `--replace`.
+`connect` adds `cstate mcp` to the settings of the app. The settings hold only the name of the app, never a token. The cState engine on this computer gives each app its own access. `disconnect` removes the entry and ends that access at once. It also takes the name of any agent that `cstate connect` lists. To give an agent its access back, run `cstate connect "Fixer 1"`. If the app has another server with the name `cstate`, add `--replace`.
 
 ### `cstate mcp`
 

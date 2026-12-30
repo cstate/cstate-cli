@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `cstate disconnect` also takes the name of an agent that you started with `cstate mcp --agent "Fixer 1"`, and `cstate connect "Fixer 1"` gives its access back. `cstate connect` lists these agents too.
 - The server script also reads the state of services, Supervisor and its programs, three PHP settings and the size of memory and swap. MonitorBot makes alerts from them.
 - `cstate security servers` shows what should run and does not.
 - The list of findings names the server, host or supplier of a finding.
